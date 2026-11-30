@@ -14,7 +14,9 @@ export class SectionNavComponent implements AfterViewChecked {
   readonly items = input.required<readonly SectionNavItem[]>();
   readonly activeId = input.required<string>();
   readonly label = input.required<string>();
+
   readonly selected = output<string>();
+
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
   private lastActive = '';
 

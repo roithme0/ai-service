@@ -9,8 +9,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.capabilities.conversations.presentation import PresentedTurn, present_session
-from app.capabilities.conversations.sessions import AgentSessionRegistry
 from app.capabilities.conversations.session_state import SessionState
+from app.capabilities.conversations.sessions import AgentSessionRegistry
 from app.capabilities.conversations.turns import create_turn_agent
 from app.core.identity import ApplicationIdentity
 
@@ -229,7 +229,7 @@ def test_failure_before_capture_retains_baseline_without_charging_new_turn(
     "costs, expected_turn_costs, expected_total",
     [
         ([None, None], [None, None], None),
-        ([Decimal("0"), Decimal("0")], [Decimal("0"), None], Decimal("0")),
+        ([Decimal(0), Decimal(0)], [Decimal(0), None], Decimal(0)),
         ([Decimal("0.01"), None], [Decimal("0.01"), None], Decimal("0.01")),
         ([None, Decimal("0.01")], [None, Decimal("0.01")], Decimal("0.01")),
     ],

@@ -24,13 +24,15 @@ export class ImageGenerationGeneratingPanelComponent {
   readonly admission = input.required<Admission>();
   readonly observation = input.required<Observation>();
   readonly editable = input(true);
-  readonly retry = output<void>();
-  readonly edit = output<void>();
   readonly pending = input(false);
   readonly error = input<string | null>(null);
+  readonly submissionUnknown = input(false);
+
+  readonly retry = output<void>();
+  readonly edit = output<void>();
   readonly recover = output<void>();
   readonly reconnect = output<void>();
-  readonly submissionUnknown = input(false);
+
   readonly loading = computed(() => ({
     heading: 'Bild wird erstellt',
     message:
@@ -83,6 +85,7 @@ export class ImageGenerationGeneratingPanelComponent {
     }
     return null;
   });
+
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   focusHeading(): void {

@@ -16,6 +16,9 @@ from starlette.routing import Mount
 from app.capabilities.conversations.observation import TurnObservation
 from app.capabilities.conversations.turns import execute_turn
 from app.core.config import ProviderSettings
+from app.demos.live_conversation_demo.agent import create_live_conversation_demo_agent
+from app.demos.live_conversation_demo.config import LiveConversationDemoSettings
+from app.demos.live_conversation_demo.mcp.server import create_mcp_server
 from app.evals.errors import (
     CaseExecutionError,
     ExecutionError,
@@ -24,9 +27,6 @@ from app.evals.errors import (
 )
 from app.evals.evidence import Evidence, collect_evidence
 from app.evals.reporting import run_cli
-from app.demos.live_conversation_demo.agent import create_live_conversation_demo_agent
-from app.demos.live_conversation_demo.config import LiveConversationDemoSettings
-from app.demos.live_conversation_demo.mcp.server import create_mcp_server
 
 PROMPT = "Use the greeting tool to welcome Anna in German."
 TARGET = "greetings__greet"
@@ -78,11 +78,11 @@ async def run_case(
                 await stack.enter_async_context(agent)
                 stage = "turn"
                 await execute_turn(agent, prompt, observation=observation)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 raise CaseExecutionError(stage, exc) from None
     except CaseExecutionError:
         raise
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         wrapped = wrapped_execution_error(exc)
         if wrapped is not None:
             raise wrapped from None
@@ -200,7 +200,7 @@ async def evaluate() -> dict[str, JsonValue]:
                 ),
             }
             report["status"] = "passed" if passed else "behavioral_failure"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         report["calls"] = recorded_calls()
         report["error"] = {
             "stage": stage,
@@ -213,7 +213,7 @@ async def evaluate() -> dict[str, JsonValue]:
 def main() -> int:
     try:
         secret = ProviderSettings().openai_api_key
-    except Exception:
+    except Exception:  # noqa: BLE001
         secret = None
     return run_cli(
         evaluate,

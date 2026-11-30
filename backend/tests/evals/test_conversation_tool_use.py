@@ -1,9 +1,10 @@
 import asyncio
 from pathlib import Path
+from typing import Self
 
 import pytest
-from pydantic import JsonValue, SecretStr
 from openai.types.shared import ReasoningEffort
+from pydantic import JsonValue, SecretStr
 from pydantic_ai import models
 from pydantic_ai.messages import (
     ModelMessage,
@@ -235,7 +236,7 @@ def test_resources_close_on_completion_and_partial_failure(
         def __init__(self, name: str) -> None:
             self.name = name
 
-        async def __aenter__(self) -> "Resource":
+        async def __aenter__(self) -> Self:
             events.append(f"enter {self.name}")
             if failure == self.name:
                 raise RuntimeError(self.name)

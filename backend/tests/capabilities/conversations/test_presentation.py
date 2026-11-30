@@ -16,8 +16,8 @@ from pydantic_ai.messages import (
     NativeToolReturnPart,
     RetryPromptPart,
     SystemPromptPart,
-    TextPart,
     TextContent,
+    TextPart,
     ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
@@ -27,14 +27,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RunUsage
 
-from app.core.identity import ApplicationIdentity
-from app.capabilities.conversations.session_state import (
-    INITIAL_CONTEXT_ORIGIN,
-    SessionArtifact,
-    TurnExecution,
-    TurnLifecycle,
-    TurnStatus,
-)
+from app.capabilities.conversations.artifacts import ArtifactContent
 from app.capabilities.conversations.observation import TurnObservation
 from app.capabilities.conversations.presentation import (
     AcceptedArtifact,
@@ -47,9 +40,16 @@ from app.capabilities.conversations.presentation import (
     present_session,
 )
 from app.capabilities.conversations.runner import AgentTurnRunner
+from app.capabilities.conversations.session_state import (
+    INITIAL_CONTEXT_ORIGIN,
+    SessionArtifact,
+    TurnExecution,
+    TurnLifecycle,
+    TurnStatus,
+)
 from app.capabilities.conversations.sessions import SessionSnapshot
 from app.capabilities.conversations.turns import create_turn_agent
-from app.capabilities.conversations.artifacts import ArtifactContent
+from app.core.identity import ApplicationIdentity
 
 NOW = datetime(2026, 10, 21, tzinfo=UTC)
 

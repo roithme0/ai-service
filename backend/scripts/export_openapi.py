@@ -1,7 +1,11 @@
 """Print the FastAPI OpenAPI document for frontend contract generation."""
 
-import json
 import argparse
+import json
+
+
+def empty_runners() -> dict[str, None]:
+    return {}
 
 
 def main() -> None:
@@ -19,7 +23,7 @@ def main() -> None:
         if options.native:
             from app.capabilities.conversations.http import create_session_router
 
-            app.include_router(create_session_router(lambda: {}))
+            app.include_router(create_session_router(empty_runners))
         elif options.transcription:
             from app.capabilities.transcriptions.http import router
 

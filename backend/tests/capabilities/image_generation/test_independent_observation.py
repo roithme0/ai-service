@@ -1,5 +1,6 @@
 import asyncio
 import json
+from http import HTTPStatus
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -50,7 +51,7 @@ def test_terminal_observation_matches_get_and_checks_owner_before_stream(
                     headers={**owner, "Idempotency-Key": str(uuid4())},
                     json={"instructions": "prompt"},
                 )
-                assert submitted.status_code == 202
+                assert submitted.status_code == HTTPStatus.ACCEPTED
                 location = submitted.headers["location"]
                 events = location + "/events"
                 other = await client.get(
@@ -59,14 +60,16 @@ def test_terminal_observation_matches_get_and_checks_owner_before_stream(
                 missing = await client.get(
                     f"/api/v1/image-generations/{uuid4()}/events", headers=owner
                 )
-                assert other.status_code == missing.status_code == 404
+                assert other.status_code == missing.status_code == HTTPStatus.NOT_FOUND
                 assert other.json() == missing.json()
-                assert (await client.get(events)).status_code == 422
+                assert (
+                    await client.get(events)
+                ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
                 assert (
                     await client.get(
                         "/api/v1/image-generations/not-a-uuid/events", headers=owner
                     )
-                ).status_code == 422
+                ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
                 assert (
                     await client.get(
                         events,
@@ -75,12 +78,12 @@ def test_terminal_observation_matches_get_and_checks_owner_before_stream(
                             ("X-Application-User", "issuer:owner"),
                         ],
                     )
-                ).status_code == 422
+                ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
                 generator.release.set()
                 await asyncio.gather(*tuple(service.tasks))
                 snapshot = await client.get(location, headers=owner)
                 response = await asyncio.wait_for(client.get(events, headers=owner), 1)
-                assert response.status_code == 200
+                assert response.status_code == HTTPStatus.OK
                 assert response.headers["content-type"].startswith("text/event-stream")
                 assert response.headers["cache-control"] == "private, no-store"
                 assert response.headers["x-accel-buffering"] == "no"
@@ -151,6 +154,7 @@ def test_failed_send_releases_subscription_without_stopping_generation(
 ) -> None:
     from starlette.requests import ClientDisconnect
     from starlette.types import Message, Scope
+
     from app.capabilities.image_generation import http
     from app.capabilities.image_generation.http import ImageEventResponse
 
@@ -236,6 +240,7 @@ def test_live_http_stream_delivers_initial_then_terminal_and_closes(
     tmp_path: Path,
 ) -> None:
     from starlette.types import Message, Scope
+
     from app.core.identity import ApplicationIdentity
 
     async def exercise() -> None:

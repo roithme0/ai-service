@@ -16,7 +16,6 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
 
-from app.core.identity import ApplicationIdentity
 from app.capabilities.conversations.artifacts import (
     ArtifactAccepted,
     ArtifactCapability,
@@ -27,6 +26,7 @@ from app.capabilities.conversations.sessions import (
     SessionNotFoundError,
 )
 from app.capabilities.conversations.turns import create_turn_agent
+from app.core.identity import ApplicationIdentity
 
 
 @pytest.fixture(autouse=True)

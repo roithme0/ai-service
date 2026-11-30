@@ -10,6 +10,7 @@ from mcp.server.lowlevel.helper_types import ReadResourceContents
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic_ai import Conversation, RunContext, Tool, models
+from pydantic_ai.mcp import MCPToolset, Resource
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -19,7 +20,6 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.mcp import MCPToolset, Resource
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.capabilities.conversations.mcp import MCPResources, create_mcp_toolset

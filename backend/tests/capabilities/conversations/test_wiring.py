@@ -19,16 +19,16 @@ from pydantic_ai.models.openai import OpenAIResponsesModel
 from pydantic_ai.native_tools import WebSearchTool
 
 from app.capabilities.conversations import wiring
-from app.capabilities.conversations.identity import bind_turn_identity
-from app.core.identity import ApplicationIdentity
 from app.capabilities.conversations.artifacts import (
     ArtifactAccepted,
     ArtifactCapability,
 )
-from app.capabilities.conversations.session_state import SessionState
-from app.capabilities.conversations.mcp import create_mcp_toolset
-from app.core.config import ProviderSettings
 from app.capabilities.conversations.config import KochwikiConversationSettings
+from app.capabilities.conversations.identity import bind_turn_identity
+from app.capabilities.conversations.mcp import create_mcp_toolset
+from app.capabilities.conversations.session_state import SessionState
+from app.core.config import ProviderSettings
+from app.core.identity import ApplicationIdentity
 
 
 @pytest.fixture(autouse=True)
@@ -84,9 +84,7 @@ def test_invalid_settings_fail_before_constructing_resources(
         )
         provider = ProviderSettings(
             _env_file=None,
-            **{
-                "openai_api_key": value if field == "openai_api_key" else "test-key",
-            },
+            openai_api_key=value if field == "openai_api_key" else "test-key",
         )
         wiring.create_kochwiki_agent(conversation, provider_settings=provider)
     assert str(failure.value) == "Invalid or missing agent configuration: " + name

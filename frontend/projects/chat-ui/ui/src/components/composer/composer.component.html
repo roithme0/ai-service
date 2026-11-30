@@ -12,20 +12,20 @@
   <div class="surface">
     <img
       class="mascot"
-      [class.faded]="usageExpanded()"
-      [src]="mascotSource()"
       alt=""
       aria-hidden="true"
       draggable="false"
+      [class.faded]="usageExpanded()"
+      [src]="mascotSource()"
     />
     <textarea
       #composer
       cdkTextareaAutosize
       cdkAutosizeMinRows="1"
       cdkAutosizeMaxRows="5"
-      [placeholder]="placeholder()"
       aria-label="Nachricht"
       enterkeyhint="send"
+      [placeholder]="placeholder()"
       [value]="draft()"
       [attr.aria-disabled]="editingDisabled() ? 'true' : null"
       (beforeinput)="preventBlockedEdit($event)"

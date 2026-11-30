@@ -4,9 +4,9 @@ from pydantic_ai import Embedder
 from pydantic_ai.embeddings.openai import OpenAIEmbeddingModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
-from app.core.config import ProviderSettings
 from app.capabilities.embeddings.config import MODEL
 from app.capabilities.embeddings.models import EmbeddingResponse
+from app.core.config import ProviderSettings
 
 
 class EmbeddingUnavailable(RuntimeError):

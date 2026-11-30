@@ -41,6 +41,7 @@ interface DictationOperation {
 export class DictationButtonComponent {
   // Read the live source to invalidate async work before Angular updates child bindings.
   readonly source = input.required<Signal<DictationEnvironment>>();
+
   readonly transcribed = output<string>();
 
   private readonly environment = computed(() => this.source()());

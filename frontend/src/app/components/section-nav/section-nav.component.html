@@ -1,5 +1,5 @@
 <nav [attr.aria-label]="label()">
-  <div class="track" #track>
+  <div #track class="track">
     @for (item of items(); track item.id) {
       <button
         type="button"

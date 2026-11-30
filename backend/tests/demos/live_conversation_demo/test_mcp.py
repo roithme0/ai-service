@@ -27,51 +27,52 @@ def test_mounted_greetings_discovery_resource_and_tool_contracts(
     app: FastAPI, mcp_http_client: httpx2.AsyncClient
 ) -> None:
     async def exercise() -> None:
-        async with app.router.lifespan_context(app):
-            async with create_mcp_toolset(
+        async with (
+            app.router.lifespan_context(app),
+            create_mcp_toolset(
                 "http://localhost/mcp/", id="greetings", http_client=mcp_http_client
-            ) as toolset:
-                tools = await toolset.client.list_tools()
-                assert {tool.name for tool in tools} == {"greet", "farewell"}
-                assert all(
-                    tool.annotations is not None
-                    and tool.annotations.read_only_hint is True
-                    for tool in tools
+            ) as toolset,
+        ):
+            tools = await toolset.client.list_tools()
+            assert {tool.name for tool in tools} == {"greet", "farewell"}
+            assert all(
+                tool.annotations is not None and tool.annotations.read_only_hint is True
+                for tool in tools
+            )
+            resources = await toolset.list_resources()
+            assert len(resources) == 1
+            assert resources[0].uri == "greetings://catalog"
+            content = await toolset.read_resource(resources[0])
+            assert isinstance(content, str)
+            catalog = json.loads(content)
+            assert set(catalog["languages"]) == {"en", "de"}
+            assert catalog["motto"] == "Every hello starts an adventure."
+            for tool, language, expected in (
+                ("greet", "en", "Hello, Ada!"),
+                ("greet", "de", "Hallo, Ada!"),
+                ("farewell", "en", "Goodbye, Ada!"),
+                ("farewell", "de", "Auf Wiedersehen, Ada!"),
+            ):
+                result = await toolset.client.call_tool(
+                    tool, {"name": " Ada ", "language": language}
                 )
-                resources = await toolset.list_resources()
-                assert len(resources) == 1
-                assert resources[0].uri == "greetings://catalog"
-                content = await toolset.read_resource(resources[0])
-                assert isinstance(content, str)
-                catalog = json.loads(content)
-                assert set(catalog["languages"]) == {"en", "de"}
-                assert catalog["motto"] == "Every hello starts an adventure."
-                for tool, language, expected in (
-                    ("greet", "en", "Hello, Ada!"),
-                    ("greet", "de", "Hallo, Ada!"),
-                    ("farewell", "en", "Goodbye, Ada!"),
-                    ("farewell", "de", "Auf Wiedersehen, Ada!"),
-                ):
+                assert not result.is_error
+                assert result.structured_content == {
+                    "message": expected,
+                    "source": "greetings-mock",
+                }
+            for tool in ("greet", "farewell"):
+                for name, language in ((" ", "en"), ("Ada", "fr")):
                     result = await toolset.client.call_tool(
-                        tool, {"name": " Ada ", "language": language}
+                        tool,
+                        {"name": name, "language": language},
+                        raise_on_error=False,
                     )
-                    assert not result.is_error
-                    assert result.structured_content == {
-                        "message": expected,
-                        "source": "greetings-mock",
-                    }
-                for tool in ("greet", "farewell"):
-                    for name, language in ((" ", "en"), ("Ada", "fr")):
-                        result = await toolset.client.call_tool(
-                            tool,
-                            {"name": name, "language": language},
-                            raise_on_error=False,
-                        )
-                        assert result.is_error
-                    recovered = await toolset.client.call_tool(
-                        tool, {"name": "Ada", "language": "en"}
-                    )
-                    assert not recovered.is_error
+                    assert result.is_error
+                recovered = await toolset.client.call_tool(
+                    tool, {"name": "Ada", "language": "en"}
+                )
+                assert not recovered.is_error
 
     asyncio.run(exercise())
 

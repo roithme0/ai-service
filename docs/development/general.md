@@ -1,6 +1,6 @@
 # General development
 
-See [Change Validation](change-validation.md) for checks and test commands, and [Agentic Coding](agentic-coding.md) for AI-assisted workflows.
+See [Change Validation](change-validation.md) for formatting, linting, and test commands, and [Agentic Coding](agentic-coding.md) for AI-assisted workflows.
 
 ## Prerequisites
 
@@ -46,8 +46,7 @@ Run `npm run <script>` from **frontend/** after `npm ci`. Common scripts in [pac
 
 - `start:app`, `build:app`, and `watch:app` run or build the app. See [chat UI development](#develop-the-chat-ui-package) and [image generation development](#develop-the-image-generation-package) for library commands.
 - `generate:image-generation-contract` and `check:image-generation-contract` update or verify the image generation contract; see [generated contracts](#update-generated-contracts) for all contracts and prerequisites.
-- `test:app` and `test:image-generation` run focused test groups; browser tests require Playwright Chromium. See [validation](change-validation.md) for the full suite.
-- `format:changed`, `lint`, and `lint:fix` format or lint frontend and shared tooling changes.
+- `test:app` and `test:image-generation` run focused test groups. Browser tests require Playwright Chromium.
 - `ng` forwards arguments to the Angular CLI.
 
 ## Update generated contracts

@@ -1,10 +1,12 @@
 import asyncio
+from http import HTTPStatus
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from pydantic_ai import models
 
+from app import main
 from app.capabilities.conversations.http import SnapshotEvent
 from app.capabilities.conversations.presentation import (
     AcceptedArtifact,
@@ -21,7 +23,6 @@ from app.demos.visual_conversation_demo.agent import (
     SECOND_REPLY,
     create_visual_conversation_demo_agent,
 )
-from app import main
 from tests.capabilities.conversations.test_http import stream
 
 BASE = "/api/v1/agents/visual-demo/sessions"
@@ -69,11 +70,11 @@ def test_visual_conversation_demo_through_http_and_live_snapshots(
                         "artifact_capabilities": CAPABILITIES,
                     },
                 )
-                assert created.status_code == 201
+                assert created.status_code == HTTPStatus.CREATED
                 path = f"{BASE}/{created.json()['session_id']}"
                 assert (
                     await client.get(path, headers={"X-Application-User": "test:bob"})
-                ).status_code == 404
+                ).status_code == HTTPStatus.NOT_FOUND
                 async with stream(app, f"{path}/events") as updates:
                     initial = await updates.event()
                     assert (
@@ -88,12 +89,16 @@ def test_visual_conversation_demo_through_http_and_live_snapshots(
                         response = await client.post(
                             f"{path}/turns", json={"prompt": "Same text every time"}
                         )
-                        assert response.status_code == 202 and response.json() == {
-                            "kind": "accepted"
-                        }
+                        assert (
+                            response.status_code == HTTPStatus.ACCEPTED
+                            and response.json() == {"kind": "accepted"}
+                        )
                         snapshots.append(
                             await updates.until(
-                                lambda snapshot: len(_turns(snapshot)) == ordinal
+                                lambda snapshot, ordinal=ordinal, status=status: len(
+                                    _turns(snapshot)
+                                )
+                                == ordinal
                                 and _turns(snapshot)[-1].lifecycle.status == status
                             )
                         )

@@ -14,7 +14,9 @@ const COUNT_FORMAT = new Intl.NumberFormat('en-US');
 })
 export class UsagePanelComponent {
   readonly usage = input.required<ChatUsage>();
+
   readonly collapsed = output<MouseEvent | KeyboardEvent>();
+
   protected readonly cost = computed(() => {
     const cost = this.usage().estimatedCostUsd;
     return cost === null ? 'Unbekannt' : formatUsageCost(cost);

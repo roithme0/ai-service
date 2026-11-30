@@ -37,7 +37,9 @@ export class ImageGenerationVisualRun implements OnInit, OnDestroy {
   readonly scenario = input.required<ImageGenerationVisualScenario>();
 
   private readonly abort = new AbortController();
+
   private readonly snackBar = inject(MatSnackBar);
+
   private controller: ImageGenerationController | null = null;
   private feedback: MatSnackBarRef<TextOnlySnackBar> | null = null;
 

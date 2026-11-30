@@ -6,13 +6,13 @@ from uuid import uuid4
 from pydantic_ai import Tool
 from pydantic_ai.messages import ToolCallPart, ToolReturnPart
 
+from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.capabilities.conversations.turns import (
     create_openai_model,
     create_turn_agent,
     execute_turn,
 )
 from app.core.config import ProviderSettings
-from app.capabilities.conversations.config import KochwikiConversationSettings
 
 
 async def verify() -> None:

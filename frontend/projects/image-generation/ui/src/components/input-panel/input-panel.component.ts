@@ -16,9 +16,11 @@ export class ImageGenerationInputPanelComponent {
   readonly error = input<string | null>(null);
   readonly pending = input(false);
   readonly canGoBack = input(false);
+
   readonly draftChange = output<string>();
   readonly generate = output<void>();
   readonly back = output<void>();
+
   readonly inputId = `image-instructions-${++nextId}`;
   readonly errorId = `${this.inputId}-error`;
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');

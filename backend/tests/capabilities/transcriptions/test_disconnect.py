@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import pytest
 from starlette.types import Receive
 
@@ -176,7 +178,7 @@ def test_multi_chunk_upload_enforces_cap_before_reading_more(overflow: bool) -> 
         response = await transcribe(request, cast(TranscriptionService, Provider()))
         if overflow:
             assert isinstance(response, JSONResponse)
-            assert response.status_code == 413
+            assert response.status_code == HTTPStatus.CONTENT_TOO_LARGE
             assert reads == 3
             assert not received_sizes
         else:

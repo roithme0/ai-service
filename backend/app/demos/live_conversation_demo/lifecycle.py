@@ -29,7 +29,7 @@ async def live_conversation_demo_runner(
                 )
                 runner = await startup.enter_async_context(AgentTurnRunner(agent))
                 lifetime.push_async_callback(startup.pop_all().aclose)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             logging.getLogger(__name__).warning(
                 "Live Demo agent unavailable during initialization (%s).",
                 type(error).__name__,

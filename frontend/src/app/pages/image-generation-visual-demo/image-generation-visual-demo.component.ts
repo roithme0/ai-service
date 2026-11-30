@@ -31,9 +31,11 @@ export class ImageGenerationVisualDemo implements AfterViewInit {
     { id: 'submission-uncertain', label: 'Senden unbestätigt' },
     { id: 'image-load-failure', label: 'Laden fehlgeschlagen' },
   ];
+
   protected readonly scenario = signal<ImageGenerationVisualScenario>('success');
   protected readonly instructionMode = signal<ImageGenerationInstructionMode>('editable');
   protected readonly outcome = signal<DemoActionOutcome>('success');
+
   private readonly runTemplate = viewChild.required<TemplateRef<unknown>>('runTemplate');
   private readonly runHost = viewChild.required('runHost', { read: ViewContainerRef });
 

@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import aclosing
 from contextvars import ContextVar
+from http import HTTPStatus
 
 import httpx
 import httpx2
@@ -22,6 +23,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from starlette.requests import Request
 
+from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.capabilities.conversations.http import create_session_router
 from app.capabilities.conversations.identity import current_turn_identity
 from app.capabilities.conversations.presentation import PresentedTurn
@@ -30,7 +32,6 @@ from app.capabilities.conversations.sessions import AgentSessionRegistry
 from app.capabilities.conversations.turns import create_turn_agent
 from app.capabilities.conversations.wiring import create_kochwiki_agent
 from app.core.config import ProviderSettings
-from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.core.identity import ApplicationIdentity
 
 
@@ -95,7 +96,7 @@ def test_http_ownership_uses_decoded_pair_and_rejects_duplicate_assertions() -> 
             created = await client.post(
                 base, json={}, headers={"X-Application-User": "%74est:%61lice"}
             )
-            assert created.status_code == 201
+            assert created.status_code == HTTPStatus.CREATED
             path = f"{base}/{created.json()['session_id']}"
             for method, suffix, body in (
                 ("GET", "", None),
@@ -109,7 +110,7 @@ def test_http_ownership_uses_decoded_pair_and_rejects_duplicate_assertions() -> 
                         json=body,
                         headers={"X-Application-User": identity},
                     )
-                    assert response.status_code == 404
+                    assert response.status_code == HTTPStatus.NOT_FOUND
                 duplicate = await client.request(
                     method,
                     path + suffix,
@@ -119,16 +120,16 @@ def test_http_ownership_uses_decoded_pair_and_rejects_duplicate_assertions() -> 
                         ("X-Application-User", "test:alice"),
                     ],
                 )
-                assert duplicate.status_code == 422
+                assert duplicate.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
             assert (
                 await client.get(path, headers={"X-Application-User": "test:alice"})
-            ).status_code == 200
+            ).status_code == HTTPStatus.OK
             accepted = await client.post(
                 path + "/turns",
                 json={"prompt": "Hello"},
                 headers={"X-Application-User": "test:alice"},
             )
-            assert accepted.status_code == 202
+            assert accepted.status_code == HTTPStatus.ACCEPTED
             async with aclosing(
                 runner.observe_session(
                     created.json()["session_id"],
@@ -141,7 +142,7 @@ def test_http_ownership_uses_decoded_pair_and_rejects_duplicate_assertions() -> 
                 response = await client.post(
                     base, json={}, headers={"X-Application-User": invalid}
                 )
-                assert response.status_code == 422
+                assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
 
     asyncio.run(exercise())
 
@@ -280,7 +281,7 @@ def test_background_turns_forward_isolated_assertions_on_actual_mcp_requests(
                     created = await browser.post(
                         base, json={}, headers={"X-Application-User": owner.to_header()}
                     )
-                    assert created.status_code == 201
+                    assert created.status_code == HTTPStatus.CREATED
                     sessions.append(created.json()["session_id"])
                 responses = await asyncio.gather(
                     *(
@@ -292,7 +293,10 @@ def test_background_turns_forward_isolated_assertions_on_actual_mcp_requests(
                         for owner, session_id in zip(owners, sessions, strict=True)
                     )
                 )
-                assert all(response.status_code == 202 for response in responses)
+                assert all(
+                    response.status_code == HTTPStatus.ACCEPTED
+                    for response in responses
+                )
                 try:
                     await asyncio.wait_for(entered.wait(), 5)
                     assert {identity for identity, _ in calls} == {

@@ -50,8 +50,8 @@
                 }
                 @case ('failure') {
                   <ai-chat-status
-                    [status]="{ kind: 'error', placement: 'assistant', message: item.text }"
                     aria-label="Fehlgeschlagene Antwort"
+                    [status]="{ kind: 'error', placement: 'assistant', message: item.text }"
                   />
                 }
                 @case ('intermediate') {
@@ -92,7 +92,7 @@
   </div>
   <div
     class="history-scroll-buffer"
-    [style.--panel-scroll-clearance]="panelScrollClearance() + 'px'"
     aria-hidden="true"
+    [style.--panel-scroll-clearance]="panelScrollClearance() + 'px'"
   ></div>
 </div>

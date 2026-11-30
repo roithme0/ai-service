@@ -6,7 +6,7 @@ import { runCheck } from './shared.mts';
 
 export const toolingFiles = {
   'tooling-shared': ['.agents/validation/shared.test.mts', '.agents/validation/run.test.mts', '.agents/validation/fingerprints.test.mts', '.agents/validation/contracts.test.mts', '.agents/validation/test.test.mts', '.codex/validate.test.mts'],
-  'tooling-frontend': ['.agents/validation/frontend.test.mts', 'frontend/scripts/contract-comparison.test.mjs'],
+  'tooling-frontend': ['.agents/validation/frontend.test.mts', 'frontend/scripts/contract-comparison.test.mjs', 'frontend/eslint-rules/index.test.mts'],
   'tooling-backend': ['.agents/validation/backend.test.mts'],
   'tooling-contracts': ['frontend/scripts/transcription-contract.test.mjs'],
   'tooling-e2e': ['.agents/validation/e2e.test.mts'],
@@ -79,8 +79,14 @@ export function parseTestArguments(args: readonly string[], allowNative = true):
 export async function assertToolingMembership(root: string): Promise<void> {
   const registered: string[] = Object.values(toolingFiles).flat();
   const found: string[] = [];
-  for (const [dir, suffix] of [['.agents/validation', '.test.mts'], ['.codex', '.test.mts'], ['frontend/scripts', '.test.mjs']] as const) {
-    for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
+  for (const [dir, suffix] of [['.agents/validation', '.test.mts'], ['.codex', '.test.mts'], ['frontend/scripts', '.test.mjs'], ['frontend/eslint-rules', '.test.mts']] as const) {
+    const entries = await readdir(join(root, dir), { withFileTypes: true }).catch(
+      (error: unknown) => {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
+        throw error;
+      },
+    );
+    for (const entry of entries) {
       if (entry.isFile() && entry.name.endsWith(suffix)) found.push(`${dir}/${entry.name}`);
     }
   }

@@ -1,4 +1,5 @@
 import asyncio
+from http import HTTPStatus
 from unittest.mock import patch
 
 import httpx
@@ -23,13 +24,13 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app import lifespan, main
-from app.core.identity import ApplicationIdentity
 from app.capabilities.conversations import lifecycle, wiring
+from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.capabilities.conversations.mcp import create_mcp_toolset
 from app.capabilities.conversations.presentation import PresentedTurn
 from app.capabilities.conversations.runner import AgentTurnRunner, RunnerClosedError
 from app.core.config import ProviderSettings
-from app.capabilities.conversations.config import KochwikiConversationSettings
+from app.core.identity import ApplicationIdentity
 from tests.capabilities.conversations.test_http import stream
 
 
@@ -48,14 +49,14 @@ def test_application_http_errors_remain_typed_and_hide_internal_details(
         client = TestClient(app, raise_server_exceptions=False)
         base = "/api/v1/agents/kochwiki/sessions"
         method_error = client.put(base)
-        assert method_error.status_code == 405
+        assert method_error.status_code == HTTPStatus.METHOD_NOT_ALLOWED
         assert method_error.json() == {
             "detail": "Method Not Allowed",
             "kind": "method_not_allowed",
         }
         assert "POST" in method_error.headers["allow"]
         missing = client.get("/missing")
-        assert missing.status_code == 404
+        assert missing.status_code == HTTPStatus.NOT_FOUND
         assert missing.json() == {"detail": "Not Found", "kind": "not_found"}
         with patch.object(
             AgentTurnRunner,
@@ -65,13 +66,13 @@ def test_application_http_errors_remain_typed_and_hide_internal_details(
             invalid = client.post(
                 base, json={}, headers={"X-Application-User": "invalid"}
             )
-            assert invalid.status_code == 422
+            assert invalid.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
             assert invalid.json()["kind"] == "request_validation"
             create.assert_not_called()
             unexpected = client.post(
                 base, json={}, headers={"X-Application-User": "test:alice"}
             )
-            assert unexpected.status_code == 500
+            assert unexpected.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
             assert unexpected.json() == {
                 "detail": "Internal Server Error",
                 "kind": "internal_error",
@@ -102,18 +103,18 @@ def test_kochwiki_initialization_failure_does_not_block_application(
         unavailable_response = client.post(
             "/api/v1/agents/kochwiki/sessions", json={}, headers=headers
         )
-        assert unavailable_response.status_code == 503
+        assert unavailable_response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         assert unavailable_response.json() == {"kind": "agent_unavailable"}
         assert (
             client.post(
                 "/api/v1/agents/visual-demo/sessions", json={}, headers=headers
             ).status_code
-            == 201
+            == HTTPStatus.CREATED
         )
         old_configuration = client.post(
             "/api/v1/agents/demo/sessions", json={}, headers=headers
         )
-        assert old_configuration.status_code == 404
+        assert old_configuration.status_code == HTTPStatus.NOT_FOUND
         assert old_configuration.json() == {"kind": "unknown_configuration"}
         assert (
             client.post(
@@ -121,7 +122,7 @@ def test_kochwiki_initialization_failure_does_not_block_application(
                 json={},
                 headers=headers,
             ).status_code
-            == 404
+            == HTTPStatus.NOT_FOUND
         )
 
 
@@ -228,13 +229,13 @@ def test_kochwiki_cutover_mcp_outage_recovery_and_resource_cleanup(
                     "/api/v1/agents/kochwiki/sessions",
                     json={"initial_context": {"recipe": "Soup"}},
                 )
-                assert creation.status_code == 201
+                assert creation.status_code == HTTPStatus.CREATED
                 path = (
                     "/api/v1/agents/kochwiki/sessions/" + creation.json()["session_id"]
                 )
                 assert (
                     await client.post(f"{path}/messages", json={"text": "Old API"})
-                ).status_code == 404
+                ).status_code == HTTPStatus.NOT_FOUND
                 async with stream(app, f"{path}/events") as updates:
                     for ordinal, status in enumerate(
                         ("failed", "completed", "failed", "completed"), 1
@@ -245,9 +246,9 @@ def test_kochwiki_cutover_mcp_outage_recovery_and_resource_cleanup(
                             await client.post(
                                 f"{path}/turns", json={"prompt": "Find soup"}
                             )
-                        ).status_code == 202
+                        ).status_code == HTTPStatus.ACCEPTED
                         snapshot = await updates.until(
-                            lambda value: (
+                            lambda value, ordinal=ordinal, status=status: (
                                 len(
                                     turns := [
                                         item
@@ -265,7 +266,7 @@ def test_kochwiki_cutover_mcp_outage_recovery_and_resource_cleanup(
                 assert calls == ["Soup", "Soup", "Soup"]
                 assert (
                     await client.get(path, headers={"X-Application-User": "test:other"})
-                ).status_code == 404
+                ).status_code == HTTPStatus.NOT_FOUND
             with pytest.raises(RunnerClosedError):
                 runner.create_session(owner=ApplicationIdentity("test", "alice"))
 

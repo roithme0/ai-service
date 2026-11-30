@@ -2,6 +2,7 @@
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from app.core.config import BACKEND_ENV_FILE
 
 

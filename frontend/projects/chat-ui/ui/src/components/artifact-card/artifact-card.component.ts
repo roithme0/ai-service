@@ -25,7 +25,9 @@ export class ArtifactCardComponent implements AfterViewInit, OnDestroy {
 
   readonly artifact = input.required<ChatArtifact>();
   readonly renderer = input<ChatArtifactRenderer | null>(null);
+
   readonly expansionToggled = output<void>();
+
   protected readonly expanded = signal(false);
   protected readonly overflowing = signal(false);
   protected readonly formattedPayload = computed(() => {

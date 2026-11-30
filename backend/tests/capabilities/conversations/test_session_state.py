@@ -10,8 +10,8 @@ from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelResponse,
-    TextPart,
     TextContent,
+    TextPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
@@ -21,7 +21,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
 
 from app.capabilities.conversations.config import MAX_INITIAL_CONTEXT_CHARACTERS
-from app.capabilities.conversations.session_state import SessionState, SessionBusyError
+from app.capabilities.conversations.session_state import SessionBusyError, SessionState
 from app.capabilities.conversations.turns import create_turn_agent
 from app.core.json import FiniteJsonValue
 

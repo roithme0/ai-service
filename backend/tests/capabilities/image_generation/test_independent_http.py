@@ -1,4 +1,5 @@
 import asyncio
+from http import HTTPStatus
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -48,7 +49,7 @@ def test_owned_http_admission_replay_and_download(tmp_path: Path) -> None:
                     headers=headers,
                     json={"instructions": "  exact text  "},
                 )
-                assert response.status_code == 202
+                assert response.status_code == HTTPStatus.ACCEPTED
                 snapshot = response.json()
                 assert snapshot["status"] == "running"
                 assert snapshot["estimated_cost_usd"] is None
@@ -59,27 +60,27 @@ def test_owned_http_admission_replay_and_download(tmp_path: Path) -> None:
                     headers={**owner, "Idempotency-Key": "{" + str(key).upper() + "}"},
                     json={"instructions": "  exact text  "},
                 )
-                assert replay.status_code == 200
+                assert replay.status_code == HTTPStatus.OK
                 assert replay.json()["generation_id"] == snapshot["generation_id"]
                 conflict = await client.post(
                     "/api/v1/image-generations",
                     headers=headers,
                     json={"instructions": "exact text"},
                 )
-                assert conflict.status_code == 409
+                assert conflict.status_code == HTTPStatus.CONFLICT
                 assert (
                     conflict.json()["kind"] == "image_generation_idempotency_conflict"
                 )
                 assert (
                     await client.get(location + "/content", headers=owner)
-                ).status_code == 409
+                ).status_code == HTTPStatus.CONFLICT
                 other = await client.get(
                     location, headers={"X-Application-User": "issuer:other"}
                 )
                 unknown = await client.get(
                     "/api/v1/image-generations/" + str(uuid4()), headers=owner
                 )
-                assert other.status_code == unknown.status_code == 404
+                assert other.status_code == unknown.status_code == HTTPStatus.NOT_FOUND
                 assert other.json() == unknown.json()
                 generator.release.set()
                 for _ in range(100):
@@ -91,7 +92,7 @@ def test_owned_http_admission_replay_and_download(tmp_path: Path) -> None:
                 assert generator.calls == ["  exact text  "]
                 for _ in range(2):
                     content = await client.get(location + "/content", headers=owner)
-                    assert content.status_code == 200
+                    assert content.status_code == HTTPStatus.OK
                     assert content.content == PNG_SIGNATURE + b"payload"
                     assert content.headers["content-type"] == "image/png"
                     assert int(content.headers["content-length"]) == len(
@@ -103,7 +104,7 @@ def test_owned_http_admission_replay_and_download(tmp_path: Path) -> None:
                         location + "/content",
                         headers={"X-Application-User": "issuer:other"},
                     )
-                ).status_code == 404
+                ).status_code == HTTPStatus.NOT_FOUND
             finally:
                 generator.release.set()
                 await service.close()
@@ -135,7 +136,7 @@ def test_invalid_requests_do_not_reserve_key(tmp_path: Path) -> None:
                         await client.post(
                             "/api/v1/image-generations", headers=headers, json=body
                         )
-                    ).status_code == 422
+                    ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
                 for bad_headers in (
                     [owner],
                     [owner, ("Idempotency-Key", "bad")],
@@ -148,7 +149,7 @@ def test_invalid_requests_do_not_reserve_key(tmp_path: Path) -> None:
                         headers=bad_headers,
                         json={"instructions": "x"},
                     )
-                    assert response.status_code == 422
+                    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
                     assert response.headers["cache-control"] == "private, no-store"
                 assert not service.records
                 assert (
@@ -157,7 +158,7 @@ def test_invalid_requests_do_not_reserve_key(tmp_path: Path) -> None:
                         headers=headers,
                         json={"instructions": "x"},
                     )
-                ).status_code == 202
+                ).status_code == HTTPStatus.ACCEPTED
             finally:
                 generator.release.set()
                 await service.close()
@@ -193,14 +194,17 @@ def test_completed_replay_during_closure_and_missing_content(tmp_path: Path) -> 
             replay = await client.post(
                 "/api/v1/image-generations", headers=headers, json={"instructions": "x"}
             )
-            assert replay.status_code == 200 and replay.json()["status"] == "completed"
+            assert (
+                replay.status_code == HTTPStatus.OK
+                and replay.json()["status"] == "completed"
+            )
             assert len(generator.calls) == 1
             record = next(iter(service.records.values()))
             assert record.path is not None
             record.path.unlink()
             missing = await client.get(location + "/content", headers=owner)
             assert (
-                missing.status_code == 500
+                missing.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
                 and missing.json()["kind"] == "internal_error"
             )
             assert missing.headers["cache-control"] == "private, no-store"
@@ -274,7 +278,7 @@ def test_owner_scoped_keys_and_failed_content(tmp_path: Path) -> None:
                     },
                     json={"instructions": "two"},
                 )
-                assert first.status_code == second.status_code == 202
+                assert first.status_code == second.status_code == HTTPStatus.ACCEPTED
                 assert first.json()["generation_id"] != second.json()["generation_id"]
                 await asyncio.gather(*tuple(service.tasks))
                 assert generator.calls == 2
@@ -282,7 +286,7 @@ def test_owner_scoped_keys_and_failed_content(tmp_path: Path) -> None:
                     first.headers["location"] + "/content",
                     headers={"X-Application-User": "issuer:first"},
                 )
-                assert failed.status_code == 409
+                assert failed.status_code == HTTPStatus.CONFLICT
                 assert failed.json()["kind"] == "image_generation_not_completed"
                 assert failed.headers["cache-control"] == "private, no-store"
             finally:

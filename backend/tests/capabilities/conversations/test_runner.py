@@ -18,12 +18,7 @@ from pydantic_ai.run import AgentRunResult
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
 
-from app.core.identity import ApplicationIdentity
-from app.capabilities.conversations.session_state import (
-    SessionState,
-    SessionBusyError,
-    TurnExecution,
-)
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.presentation import (
     AcceptedArtifact,
     AssistantText,
@@ -33,12 +28,17 @@ from app.capabilities.conversations.presentation import (
     UserPrompt,
 )
 from app.capabilities.conversations.runner import AgentTurnRunner, RunnerClosedError
+from app.capabilities.conversations.session_state import (
+    SessionBusyError,
+    SessionState,
+    TurnExecution,
+)
 from app.capabilities.conversations.sessions import (
     AgentSessionRegistry,
     SessionNotFoundError,
 )
 from app.capabilities.conversations.turns import create_turn_agent
-from app.capabilities.conversations.artifacts import ArtifactCapability
+from app.core.identity import ApplicationIdentity
 from app.core.json import FiniteJsonValue
 
 

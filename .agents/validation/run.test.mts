@@ -261,7 +261,7 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   const commands = [
     ...workflow.matchAll(/run: node \.agents\/validation\/run\.mts([^\r\n]*)/g),
   ].map((match) => match[1].trim().split(/\s+/).filter(Boolean));
-  assert.equal(commands.length, 3);
+  assert.equal(commands.length, 2);
   const phases = commands.map(parseValidationArguments);
   assert.ok(phases.every((phase) => !phase.format));
   assert.deepEqual(
@@ -270,10 +270,12 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   );
   assert.deepEqual(phases[1].selection.groups, ["evals"]);
   assert.equal(phases[1].omitContracts, false);
-  assert.deepEqual(phases[2].selection.groups, ["e2e"]);
-  assert.equal(phases[2].selection.prebuiltImages, true);
   assert.equal(phases[0].omitContracts, false);
-  assert.equal(phases[2].omitContracts, true);
+  const e2eCommand = workflow.match(/run: node \.agents\/validation\/test\.mts([^\r\n]*)/)?.[1];
+  assert.ok(e2eCommand);
+  const e2e = parseTestArguments(e2eCommand.trim().split(/\s+/));
+  assert.deepEqual(e2e.groups, ["e2e"]);
+  assert.equal(e2e.prebuiltImages, true);
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /push:\s*\n\s*tags:/);
   assert.doesNotMatch(workflow, /npm run check:(conversation|transcription)-contract/);
