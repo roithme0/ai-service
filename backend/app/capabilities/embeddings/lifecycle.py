@@ -1,8 +1,8 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from app.core.config import ProviderSettings
 from app.capabilities.embeddings.service import EmbeddingService
+from app.core.config import ProviderSettings
 
 
 @asynccontextmanager

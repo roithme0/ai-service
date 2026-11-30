@@ -2,13 +2,28 @@
 
 See the [frontend test guidance](frontend-testing.md#frontend-test-guidance) and [backend test guidance](backend-testing.md#backend-test-guidance) when designing coverage.
 
-Use applicable formatting and lint checks, then select the test files or cases covering the change. For a full manual run, complete [local setup](general.md#run-locally) for both backend and frontend and [install Playwright Chromium](#end-to-end-browser-tests). From the **repository root**:
+## Formatting and linting
+
+Install the [local development dependencies](general.md#run-locally) for the scope you need. Formatting updates staged, unstaged, and untracked changed files in place. Review the diff before running focused tests.
+
+| Scope | Format | Lint |
+| --- | --- | --- |
+| Backend, from the repository root | `node .agents/validation/backend.mts --format` | `node .agents/validation/backend.mts --lint` |
+| Frontend, from `frontend/` | `npm run format:changed` | `npm run lint` |
+
+Backend lint runs Ruff and the [AST lint runner](../../backend/scripts/lint_ast.py). The runner discovers `*_rule.py` modules in [ast_checks](../../backend/scripts/ast_checks/), including the rule that enforces named HTTP status constants.
+
+Frontend lint covers the app, packages, and shared tooling. The [custom ESLint plugin](../../frontend/eslint-rules/index.mts) enforces Angular field grouping. From `frontend/`, use `npm run lint:styles` to check CSS and SCSS alone or `npm run lint:fix` to apply available ESLint and Stylelint fixes.
+
+## Aggregate validation and focused tests
+
+For a full manual run, complete [local setup](general.md#run-locally) for both backend and frontend and [install Playwright Chromium](#end-to-end-browser-tests). From the **repository root**:
 
 ```powershell
 node .agents/validation/run.mts
 ```
 
-This formats changed files, lints, checks freshness of all generated contracts, and runs the default test groups, including browser components. Live evaluations and E2E are excluded. Formatting includes staged, unstaged, and untracked changed files; review unrelated edits first and inspect the resulting diff. `--scope frontend|backend` limits formatting and lint only; `--no-format` skips formatting. Contract checks run regardless of scope or test group.
+This formats changed files, lints, checks freshness of all generated contracts, and runs the default test groups, including browser components. Live evaluations and E2E are excluded. `--scope frontend|backend` limits formatting and lint. Use `--no-format` to skip formatting. Contract checks run regardless of scope or test group.
 
 Validation uses Python 3.13 from `backend/.venv` with the `test` and `dev` extras, frontend npm dependencies, and Playwright Chromium. No running application, Docker, or secrets are needed. See [generated contracts](general.md#update-generated-contracts) for manual freshness checks.
 

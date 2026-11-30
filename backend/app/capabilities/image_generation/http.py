@@ -2,8 +2,9 @@
 
 import asyncio
 import logging
-from contextlib import aclosing
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
+from http import HTTPStatus
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -22,12 +23,12 @@ from app.capabilities.image_generation.service import (
 )
 from app.core.http import require_application_user
 from app.core.identity import ApplicationIdentity
-from app.core.sse import EventStreamResponse, frame, with_heartbeats
 from app.core.models import (
     ErrorEnvelope,
     HttpErrorResponse,
     RequestValidationErrorResponse,
 )
+from app.core.sse import EventStreamResponse, frame, with_heartbeats
 
 router = APIRouter()
 CACHE = {"Cache-Control": "private, no-store"}
@@ -75,7 +76,7 @@ def error(status: int, kind: str, detail: str) -> JSONResponse:
 @router.post(
     "/api/v1/image-generations",
     response_model=Snapshot,
-    status_code=202,
+    status_code=HTTPStatus.ACCEPTED,
     responses={
         200: {
             "model": Snapshot,
@@ -190,7 +191,7 @@ type ImageEvent = Annotated[
 
 async def _updates(
     queue: asyncio.Queue[Snapshot | None],
-) -> AsyncGenerator[Snapshot, None]:
+) -> AsyncGenerator[Snapshot]:
     while (snapshot := await queue.get()) is not None:
         yield snapshot
         if snapshot.status != "running":
@@ -198,8 +199,8 @@ async def _updates(
 
 
 async def _events(
-    first: Snapshot, updates: AsyncGenerator[Snapshot, None]
-) -> AsyncGenerator[str, None]:
+    first: Snapshot, updates: AsyncGenerator[Snapshot]
+) -> AsyncGenerator[str]:
     try:
         yield frame(SnapshotEvent(kind="snapshot", snapshot=first))
         if first.status != "running":
@@ -212,7 +213,7 @@ async def _events(
                     yield frame(SnapshotEvent(kind="snapshot", snapshot=snapshot))
                     if snapshot.status != "running":
                         return
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logging.getLogger(__name__).error(
             "Image observation failed (%s)", type(exc).__name__
         )
@@ -242,7 +243,7 @@ class ImageEventResponse(EventStreamResponse):
 
 @router.get(
     "/api/v1/image-generations/{generation_id}/events",
-    status_code=200,
+    status_code=HTTPStatus.OK,
     response_class=EventStreamResponse,
     response_model=ImageEvent,
     responses={

@@ -1,8 +1,8 @@
 """Configuration and resource lifecycle regression coverage."""
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 

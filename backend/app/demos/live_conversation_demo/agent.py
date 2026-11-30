@@ -5,7 +5,6 @@ from pydantic_ai import Agent, RunContext
 from pydantic_ai.mcp import MCPToolset
 
 from app.capabilities.conversations.mcp import MCPResources, create_mcp_toolset
-
 from app.capabilities.conversations.turns import create_openai_model, create_turn_agent
 from app.core.config import ProviderSettings
 from app.demos.live_conversation_demo.config import LiveConversationDemoSettings

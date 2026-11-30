@@ -128,6 +128,47 @@ export async function runBackendPytest(
   );
 }
 
+async function lintBackendAst(root: string, cache: string, python: string): Promise<void> {
+  const files = git(root, [
+    'ls-files', '--cached', '--others', '--exclude-standard', '--deduplicate', '-z', '--', 'backend/',
+  ]).filter((name) => name.endsWith('.py')).sort();
+  const sources = await Promise.all(files.map((name) => sourcePath(root, 'backend', name)));
+  await runCheck(
+    root,
+    'Backend AST lint',
+    ['-B', '-X', 'utf8', 'backend/scripts/lint_ast.py'],
+    join(cache, 'lint.log'),
+    120_000,
+    python,
+    files.filter((_, index) => sources[index] !== null).join('\0'),
+  );
+}
+
+export async function lintBackend(
+  root: string,
+  cache: string,
+  python: string = backendPython(root),
+): Promise<void> {
+  await mkdir(cache, { recursive: true });
+  const results = await Promise.allSettled([
+    runCheck(
+      root,
+      'Backend Ruff lint',
+      ['-m', 'ruff', 'check', '--no-fix', '--no-cache', '--output-format', 'concise', 'backend'],
+      join(cache, 'ruff.log'),
+      120_000,
+      python,
+    ),
+    lintBackendAst(root, cache, python),
+  ]);
+  const failures = results.flatMap((result) => {
+    if (result.status === 'fulfilled') return [];
+    const error: unknown = result.reason;
+    return [error instanceof Error ? error.message : String(error)];
+  });
+  if (failures.length) throw new Error(failures.join('\n\n'));
+}
+
 export function backendProfile(
   root: string,
 ): ValidationProfile {
@@ -139,18 +180,31 @@ export function backendProfile(
       hasChanges: () =>
         git(root, ['status', '--porcelain', '-z', '--', ...changeInputs]).length > 0,
       format: () => formatBackend(root, cache),
+      lint: () => lintBackend(root, cache),
       test: () => Promise.resolve(),
     }),
   };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 3 || process.argv[2] !== '--format')
-    throw new Error('Usage: node .agents/validation/backend.mts --format');
+  const command = process.argv[2];
+  if (process.argv.length !== 3 || (command !== '--format' && command !== '--lint'))
+    throw new Error('Usage: node .agents/validation/backend.mts --format|--lint');
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const result = await formatBackend(root, join(root, '.codex-validation/backend/manual'));
-  process.stdout.write(
-    `Checked ${result.checked.length} changed Python files; formatted ${result.formatted.length}.\n`,
-  );
-  for (const name of result.formatted) process.stdout.write(`${name}\n`);
+  const cache = join(root, '.codex-validation/backend/manual');
+  if (command === '--lint') {
+    try {
+      await lintBackend(root, cache);
+      process.stdout.write('Backend lint passed.\n');
+    } catch (error: unknown) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+  } else {
+    const result = await formatBackend(root, cache);
+    process.stdout.write(
+      `Checked ${result.checked.length} changed Python files; formatted ${result.formatted.length}.\n`,
+    );
+    for (const name of result.formatted) process.stdout.write(`${name}\n`);
+  }
 }

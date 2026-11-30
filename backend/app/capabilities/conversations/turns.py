@@ -17,14 +17,14 @@ from pydantic_ai.usage import UsageLimits
 from app.capabilities.conversations.config import (
     MAX_NATIVE_TOOL_CALLS_PER_RESPONSE,
     MAX_OUTPUT_TOKENS,
-    MODEL_REQUEST_MAX_RETRIES,
     MODEL_NETWORK_TIMEOUT_SECONDS,
+    MODEL_REQUEST_MAX_RETRIES,
     MODEL_REQUEST_TIMEOUT_SECONDS,
     TOOL_TIMEOUT_SECONDS,
     VALIDATION_MAX_RETRIES,
 )
-from app.capabilities.conversations.observation import TurnObservation
 from app.capabilities.conversations.limits import turn_usage_limits
+from app.capabilities.conversations.observation import TurnObservation
 
 
 def create_openai_model(

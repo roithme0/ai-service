@@ -3,6 +3,12 @@
   "singleQuote": true,
   "overrides": [
     {
+      "files": "eslint-rules/*.mts",
+      "options": {
+        "printWidth": 80
+      }
+    },
+    {
       "files": "*.html",
       "options": {
         "parser": "angular"

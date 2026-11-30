@@ -5,9 +5,9 @@ from urllib.parse import urlparse
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.mcp import MCPToolset
 
-from app.capabilities.conversations.instructions import CONVERSATION_INSTRUCTIONS
 from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.capabilities.conversations.identity import current_turn_identity
+from app.capabilities.conversations.instructions import CONVERSATION_INSTRUCTIONS
 from app.capabilities.conversations.mcp import MCPResources, create_mcp_toolset
 from app.capabilities.conversations.turns import create_openai_model, create_turn_agent
 from app.core.config import ProviderSettings

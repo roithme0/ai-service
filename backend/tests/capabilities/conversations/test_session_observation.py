@@ -14,7 +14,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from app.core.identity import ApplicationIdentity
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.config import (
     MAX_OBSERVERS_PER_SESSION,
     MAX_PENDING_OBSERVATION_UPDATES,
@@ -36,7 +36,7 @@ from app.capabilities.conversations.sessions import (
     SessionSnapshot,
 )
 from app.capabilities.conversations.turns import create_turn_agent
-from app.capabilities.conversations.artifacts import ArtifactCapability
+from app.core.identity import ApplicationIdentity
 
 
 def groups(snapshot: PresentedSession) -> tuple[PresentedTurn, ...]:

@@ -40,6 +40,7 @@ export class ImageGenerationOutcomePanelComponent {
     label: 'Erneut versuchen',
     action: (): void => this.retryImage.emit(),
   };
+
   readonly failureRetryAction = computed(() => ({
     label: 'Erneut versuchen',
     action: (): void => this.retry.emit(),

@@ -50,15 +50,17 @@ export class ConversationLiveDemo implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   private readonly transcriber = new HttpTranscriber('/api/v1');
+
   protected readonly dictationContextKey = signal('0');
+  protected readonly chat = signal<SessionViewState>(INITIAL_STATE);
+  protected readonly model = computed(() => chatModel(this.chat().snapshot?.model));
+  protected readonly usage = computed(() => chatUsage(this.chat().snapshot?.usage));
+
   protected readonly dictation: DictationConfig = {
     createRecorder: (publish) => new BrowserAudioRecorder(publish),
     transcribe: (recording, signal) => this.transcriber.transcribe(recording, signal),
     onError: (error) => this.showDictationError(error),
   };
-  protected readonly chat = signal<SessionViewState>(INITIAL_STATE);
-  protected readonly model = computed(() => chatModel(this.chat().snapshot?.model));
-  protected readonly usage = computed(() => chatUsage(this.chat().snapshot?.usage));
   private readonly controller = new SessionController(
     new HttpSessionTransport('/api/v1', 'live-demo', 'demo:default'),
     (state) => this.chat.set(state),

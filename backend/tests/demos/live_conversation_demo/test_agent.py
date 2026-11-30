@@ -1,5 +1,6 @@
 import asyncio
 from decimal import Decimal
+from http import HTTPStatus
 
 import httpx
 import httpx2
@@ -69,13 +70,13 @@ def test_live_demo_startup_failure_keeps_visual_demo_available(
     with TestClient(app) as client:
         headers = {"X-Application-User": "demo:default"}
         response = client.post(BASE, json={}, headers=headers)
-        assert response.status_code == 503
+        assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         assert response.json() == {"kind": "agent_unavailable"}
         assert (
             client.post(
                 "/api/v1/agents/visual-demo/sessions", json={}, headers=headers
             ).status_code
-            == 201
+            == HTTPStatus.CREATED
         )
 
 
@@ -165,14 +166,14 @@ def test_live_demo_configuration_and_session_artifacts_through_http(
                             ]
                         },
                     )
-                    assert created.status_code == 201
+                    assert created.status_code == HTTPStatus.CREATED
                     path = f"{BASE}/{created.json()['session_id']}"
                     async with stream(app, f"{path}/events") as updates:
                         response = await client.post(
                             f"{path}/turns",
                             json={"prompt": "Present a hello world JSON artifact."},
                         )
-                        assert response.status_code == 202
+                        assert response.status_code == HTTPStatus.ACCEPTED
                         snapshot = await updates.until(
                             lambda snapshot: any(
                                 isinstance(item, PresentedTurn)
@@ -281,12 +282,15 @@ def test_invalid_live_demo_settings_do_not_disable_visual_demo(
     )
     with TestClient(app) as client:
         headers = {"X-Application-User": "demo:default"}
-        assert client.post(BASE, json={}, headers=headers).status_code == 503
+        assert (
+            client.post(BASE, json={}, headers=headers).status_code
+            == HTTPStatus.SERVICE_UNAVAILABLE
+        )
         assert (
             client.post(
                 "/api/v1/agents/visual-demo/sessions", json={}, headers=headers
             ).status_code
-            == 201
+            == HTTPStatus.CREATED
         )
 
 

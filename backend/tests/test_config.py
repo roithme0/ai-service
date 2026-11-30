@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import ProviderSettings
 from app.capabilities.conversations.config import KochwikiConversationSettings
+from app.core.config import ProviderSettings
 
 
 def clear_provider_environment(monkeypatch: pytest.MonkeyPatch) -> None:

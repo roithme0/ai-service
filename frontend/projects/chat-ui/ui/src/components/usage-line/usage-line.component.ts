@@ -10,6 +10,7 @@ import { formatTokens } from '../../formatting/token-format';
 })
 export class UsageLineComponent {
   readonly usage = input.required<ChatUsageSummary>();
+
   protected readonly tokens = computed(() => formatTokens(this.usage().totalTokens));
   protected readonly cost = computed(() => {
     const cost = this.usage().estimatedCostUsd;

@@ -57,6 +57,7 @@ export class ImageGenerationUiComponent implements OnDestroy {
   readonly actions = input.required<ImageGenerationActions>();
   readonly primaryAction = input<ImageGenerationPrimaryAction>();
   readonly instructionMode = input<ImageGenerationInstructionMode>('editable');
+
   readonly actionError = output<ImageGenerationActionError>();
 
   private readonly inputPanel = viewChild(ImageGenerationInputPanelComponent);
@@ -66,6 +67,7 @@ export class ImageGenerationUiComponent implements OnDestroy {
   readonly effectiveMode = signal<ImageGenerationInstructionMode>('editable');
   readonly error = signal<string | null>(null);
   readonly submissionUnknown = signal(false);
+
   private initialMode: ImageGenerationInstructionMode | null = null;
   private unknownBaseline: Readonly<ImageGenerationState> | null = null;
   private destroyed = false;

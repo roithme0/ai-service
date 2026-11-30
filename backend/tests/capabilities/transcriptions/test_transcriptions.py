@@ -1,4 +1,4 @@
-﻿from collections.abc import Iterator
+from http import HTTPStatus
 
 import httpx2
 import pytest
@@ -6,27 +6,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.capabilities.transcriptions.http import MAX_AUDIO_BYTES, router
-from app.capabilities.transcriptions.service import TranscriptionService
-
-
-@pytest.fixture
-def provider_requests() -> list[httpx2.Request]:
-    return []
-
-
-@pytest.fixture
-def client(provider_requests: list[httpx2.Request]) -> Iterator[TestClient]:
-    def send(request: httpx2.Request) -> httpx2.Response:
-        provider_requests.append(request)
-        return httpx2.Response(200, json={"text": "  Hallo 世界  "})
-
-    provider = httpx2.AsyncClient(transport=httpx2.MockTransport(send))
-    service = TranscriptionService("test-key", "gpt-transcribe", http_client=provider)
-    app = FastAPI()
-    app.state.transcription_service = service
-    app.include_router(router)
-    with TestClient(app) as client:
-        yield client
 
 
 def test_transcription_upload(
@@ -37,7 +16,7 @@ def test_transcription_upload(
         content=b"audio-data",
         headers={"content-type": "audio/webm;codecs=opus"},
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.json() == {"text": "  Hallo 世界  "}
     assert len(provider_requests) == 1
     body = provider_requests[0].content
@@ -80,7 +59,7 @@ def test_oversized_audio(
         content=b"x" * (MAX_AUDIO_BYTES + 1),
         headers={"content-type": "audio/ogg"},
     )
-    assert response.status_code == 413
+    assert response.status_code == HTTPStatus.CONTENT_TOO_LARGE
     assert response.json()["kind"] == "audio_too_large"
     assert not provider_requests
 

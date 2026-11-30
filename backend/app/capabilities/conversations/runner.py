@@ -8,7 +8,7 @@ from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import aclosing
 from datetime import datetime, timedelta
 from types import TracebackType
-from typing import cast
+from typing import Self, cast
 
 from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
@@ -16,6 +16,7 @@ from pydantic_ai.run import AgentRunResult
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
 
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.config import (
     DEFAULT_SESSION_LIFETIME,
     MAX_ARTIFACTS_PER_SESSION,
@@ -29,9 +30,8 @@ from app.capabilities.conversations.sessions import (
     SessionCreated,
     SessionModel,
 )
-from app.capabilities.conversations.artifacts import ArtifactCapability
-from app.core.json import FiniteJsonValue
 from app.core.identity import ApplicationIdentity
+from app.core.json import FiniteJsonValue
 
 _logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ class AgentTurnRunner:
         self._turn_tasks: set[asyncio.Task[AgentRunResult[str]]] = set()
         self._closed = False
 
-    async def __aenter__(self) -> AgentTurnRunner:
+    async def __aenter__(self) -> Self:
         if self._closed:
             raise RunnerClosedError("The turn runner is closed.")
         return self
@@ -108,7 +108,7 @@ class AgentTurnRunner:
 
     async def observe_session(
         self, session_id: str, *, owner: ApplicationIdentity
-    ) -> AsyncGenerator[PresentedSession, None]:
+    ) -> AsyncGenerator[PresentedSession]:
         """Observe complete presentation snapshots until expiry, shutdown or disconnect."""
         async with aclosing(
             self._sessions.observe(session_id, owner=owner)

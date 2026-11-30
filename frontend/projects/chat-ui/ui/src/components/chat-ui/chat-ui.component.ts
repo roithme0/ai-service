@@ -40,9 +40,8 @@ export class ChatUiComponent {
 
   private readonly composer = viewChild(ComposerComponent);
   protected readonly history = viewChild(HistoryComponent);
-  protected readonly panelScrollClearance = computed(() => this.composer()?.scrollClearance() ?? 0);
-  protected readonly messageBoundaryTop = (): number => this.composer()?.messageBoundaryTop() ?? 0;
 
+  protected readonly panelScrollClearance = computed(() => this.composer()?.scrollClearance() ?? 0);
   protected readonly mascotSource = computed(() => {
     const filename = this.turns().some((turn) => turn.status === 'active')
       ? 'mascot-working.gif'
@@ -53,4 +52,6 @@ export class ChatUiComponent {
   constructor() {
     registerUiIcons(inject(MatIconRegistry), inject(DomSanitizer));
   }
+
+  protected readonly messageBoundaryTop = (): number => this.composer()?.messageBoundaryTop() ?? 0;
 }

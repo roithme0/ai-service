@@ -49,16 +49,18 @@ export class HistoryComponent {
   readonly conversationStatus = input<ChatConversationStatus | null>(null);
   readonly panelScrollClearance = input(0);
   readonly messageBoundaryTop = input<(() => number) | null>(null);
+
   readonly statusActionTriggered = output<string>();
 
   private readonly destroyRef = inject(DestroyRef);
+
   private readonly historyViewport = viewChild<ElementRef<HTMLElement>>('historyViewport');
   private readonly historyContent = viewChild.required<ElementRef<HTMLElement>>('historyContent');
   private historyScrollPending = false;
   private followingHistory = true;
-  protected readonly scrollAnchor = signal<string | null>(null);
+
   private readonly expandedRuns = signal<ReadonlySet<string>>(new Set());
-  private readonly initializedRuns = new Map<string, boolean>();
+  protected readonly scrollAnchor = signal<string | null>(null);
 
   protected readonly sections = computed(() => {
     const occurrences = new Map<string | null, number>();
@@ -92,6 +94,9 @@ export class HistoryComponent {
     }
     return answers;
   });
+
+  private readonly initializedRuns = new Map<string, boolean>();
+
   constructor() {
     effect(() => this.synchronizeConversationState());
     afterEveryRender(() => this.flushPendingHistoryScroll());

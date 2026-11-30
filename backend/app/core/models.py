@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Generic, Literal, TypeVar
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -10,10 +10,9 @@ HttpErrorKind = Literal[
     "not_found", "method_not_allowed", "http_error", "internal_error"
 ]
 RequestValidationErrorKind = Literal["request_validation"]
-KindT = TypeVar("KindT", bound=str)
 
 
-class ErrorEnvelope(BaseModel, Generic[KindT]):
+class ErrorEnvelope[KindT: str](BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     detail: str = Field(min_length=1)
     kind: KindT
@@ -30,7 +29,7 @@ class ValidationDetail(BaseModel):
     type: str = Field(min_length=1)
 
 
-class ValidationErrorEnvelope(BaseModel, Generic[KindT]):
+class ValidationErrorEnvelope[KindT: str](BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     detail: list[ValidationDetail] = Field(min_length=1)
     kind: KindT

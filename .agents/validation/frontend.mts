@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -47,27 +47,50 @@ export function frontendProfile(
       hasChanges: () =>
         git(root, ['status', '--porcelain', '-z', '--', ...changeInputs]).length > 0,
       format: () => formatFrontend(root),
-      lint: () => lintFrontend(root, join(cache, 'lint.log')),
+      lint: () => lintFrontend(root, cache),
       test: () => Promise.resolve(),
     }),
   };
 }
 
-async function lintFrontend(root: string, logPath: string): Promise<void> {
+export async function lintFrontend(root: string, cache: string, fix = false): Promise<void> {
+  await mkdir(cache, { recursive: true });
   const frontend = join(root, 'frontend');
-  await runCheck(
-    frontend,
-    'Frontend lint',
-    [
-      join(frontend, 'node_modules/eslint/bin/eslint.js'),
-      '.',
-      '../.agents/validation',
-      '../.codex',
-      '--max-warnings=0',
-    ],
-    logPath,
-    120_000,
-  );
+  const fixArgs = fix ? ['--fix'] : [];
+  const results = await Promise.allSettled([
+    runCheck(
+      frontend,
+      'Frontend ESLint',
+      [
+        join(frontend, 'node_modules/eslint/bin/eslint.js'),
+        '.',
+        '../.agents/validation',
+        '../.codex',
+        '--max-warnings=0',
+        ...fixArgs,
+      ],
+      join(cache, 'lint.log'),
+      120_000,
+    ),
+    runCheck(
+      frontend,
+      'Frontend Stylelint',
+      [
+        join(frontend, 'node_modules/stylelint/bin/stylelint.mjs'),
+        '{src,projects}/**/*.{css,scss}',
+        '--max-warnings=0',
+        ...fixArgs,
+      ],
+      join(cache, 'stylelint.log'),
+      120_000,
+    ),
+  ]);
+  const failures = results.flatMap((result) => {
+    if (result.status === 'fulfilled') return [];
+    const error: unknown = result.reason;
+    return [error instanceof Error ? error.message : String(error)];
+  });
+  if (failures.length) throw new Error(failures.join('\n\n'));
 }
 
 async function prepareFormatting(
@@ -115,12 +138,23 @@ export async function formatFrontend(root: string): Promise<FormatResult> {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length !== 3 || process.argv[2] !== '--format')
-    throw new Error('Usage: node .agents/validation/frontend.mts --format');
+  const command = process.argv[2];
+  if (process.argv.length !== 3 || !['--format', '--lint', '--lint-fix'].includes(command))
+    throw new Error('Usage: node .agents/validation/frontend.mts --format|--lint|--lint-fix');
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const result = await formatFrontend(root);
-  process.stdout.write(
-    `Checked ${result.checked.length} changed files; formatted ${result.formatted.length}.\n`,
-  );
-  for (const name of result.formatted) process.stdout.write(`${name}\n`);
+  if (command === '--format') {
+    const result = await formatFrontend(root);
+    process.stdout.write(
+      `Checked ${result.checked.length} changed files; formatted ${result.formatted.length}.\n`,
+    );
+    for (const name of result.formatted) process.stdout.write(`${name}\n`);
+  } else {
+    try {
+      await lintFrontend(root, join(root, '.codex-validation/frontend/manual'), command === '--lint-fix');
+      process.stdout.write('Frontend lint passed.\n');
+    } catch (error: unknown) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+  }
 }

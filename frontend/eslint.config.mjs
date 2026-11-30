@@ -5,6 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import aiService from './eslint-rules/index.mts';
 
 export default defineConfig(
   globalIgnores([
@@ -39,9 +40,22 @@ export default defineConfig(
       },
     },
     processor: angular.processInlineTemplates,
+    plugins: { 'ai-service': aiService },
+    rules: {
+      '@typescript-eslint/member-ordering': [
+        'error',
+        {
+          default: ['field', 'constructor', ['accessor', 'get', 'set', 'method']],
+          interfaces: 'never',
+          typeLiterals: 'never',
+        },
+      ],
+      'ai-service/angular-field-groups': 'error',
+    },
   },
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+    rules: { '@angular-eslint/template/attributes-order': 'error' },
   },
 );

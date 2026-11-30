@@ -3,14 +3,12 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import suppress
-from typing import TypeVar
 
 from anyio import CancelScope
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from starlette.types import Receive, Scope, Send
 
-T = TypeVar("T")
 HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 
@@ -18,9 +16,9 @@ def frame(value: BaseModel) -> str:
     return f"data: {value.model_dump_json()}\n\n"
 
 
-async def with_heartbeats(
-    updates: AsyncGenerator[T, None], interval: float = HEARTBEAT_INTERVAL_SECONDS
-) -> AsyncGenerator[T | None, None]:
+async def with_heartbeats[T](
+    updates: AsyncGenerator[T], interval: float = HEARTBEAT_INTERVAL_SECONDS
+) -> AsyncGenerator[T | None]:
     pending: asyncio.Task[T] | None = None
     try:
         while True:
@@ -49,8 +47,8 @@ class EventStreamResponse(StreamingResponse):
 
     def __init__(
         self,
-        events: AsyncGenerator[str, None],
-        updates: AsyncGenerator[object, None],
+        events: AsyncGenerator[str],
+        updates: AsyncGenerator[object],
         cache: str,
         status_code: int = 200,
     ) -> None:

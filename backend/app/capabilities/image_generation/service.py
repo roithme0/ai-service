@@ -123,7 +123,7 @@ class ImageGenerationService:
                     settings=image_settings,
                     instrument=False,
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001
                 logger.warning("Image generation provider initialization failed")
         return cls(model, run, generator, client)
 
@@ -219,8 +219,9 @@ class ImageGenerationService:
                     candidate = Decimal(result.cost().total_price)
                     if candidate.is_finite() and candidate >= 0:
                         cost = candidate
-                except Exception:
-                    pass
+                except Exception as exc:  # noqa: BLE001
+                    cost = None
+                    logger.debug("Image cost estimate failed (%s)", type(exc).__name__)
                 if (
                     len(result.images) != 1
                     or result.image.media_type != "image/png"
@@ -261,7 +262,7 @@ class ImageGenerationService:
             raise
         except TimeoutError:
             kind = "image_generation_timeout"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             logger.warning("Image generation failed: %s", type(exc).__name__)
         finally:
             if record.snapshot.status != "completed":

@@ -9,5 +9,6 @@ import type { ChatIntermediateMessage } from '../../models/chat-message';
 })
 export class IntermediateMessageComponent {
   readonly message = input.required<ChatIntermediateMessage>();
+
   protected readonly renderAssistantMarkdown = renderAssistantMarkdown;
 }

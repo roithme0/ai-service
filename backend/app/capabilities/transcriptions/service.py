@@ -1,6 +1,7 @@
 """OpenAI transcription resource."""
 
 import asyncio
+from http import HTTPStatus
 
 import openai
 from httpx2 import AsyncClient
@@ -66,7 +67,7 @@ class TranscriptionService:
         except openai.APIStatusError as exc:
             if exc.code in {"invalid_audio", "invalid_audio_format"}:
                 raise InvalidAudio() from exc
-            if exc.status_code == 503:
+            if exc.status_code == HTTPStatus.SERVICE_UNAVAILABLE:
                 raise TranscriptionUnavailable() from exc
             raise TranscriptionFailed() from exc
         except openai.APITimeoutError as exc:

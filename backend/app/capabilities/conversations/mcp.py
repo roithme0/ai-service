@@ -8,8 +8,8 @@ from httpx2 import AsyncClient
 from mcp.types import CONNECTION_CLOSED
 from pydantic_ai import CombinedToolset, RunContext, ToolFailed
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelRequest, UserPromptPart
 from pydantic_ai.mcp import MCPError, MCPToolset, Resource
+from pydantic_ai.messages import ModelRequest, UserPromptPart
 from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 

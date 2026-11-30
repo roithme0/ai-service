@@ -15,7 +15,7 @@
 <div class="body" aria-live="polite">
   @if (!failure()) {
     @if (image(); as image) {
-      <img [src]="image.url" alt="Erstelltes Bild" (error)="imageError.emit()" />
+      <img alt="Erstelltes Bild" [src]="image.url" (error)="imageError.emit()" />
     } @else if (loading() || contentError()) {
       <ai-image-generation-image-placeholder
         [error]="contentError()"
@@ -60,8 +60,8 @@
   }
   @if (editable()) {
     <button
-      [matButton]="failure() ? 'tonal' : 'text'"
       type="button"
+      [matButton]="failure() ? 'tonal' : 'text'"
       [disabled]="pending()"
       (click)="refine.emit()"
     >

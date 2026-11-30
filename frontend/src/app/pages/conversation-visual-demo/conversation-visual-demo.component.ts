@@ -38,6 +38,7 @@ export class ConversationVisualDemo implements OnInit, OnDestroy {
   protected readonly chat = signal<SessionViewState>(INITIAL_STATE);
   protected readonly model = computed(() => chatModel(this.chat().snapshot?.model));
   protected readonly usage = computed(() => chatUsage(this.chat().snapshot?.usage));
+
   private compatibilityFailure = false;
   private readonly controller = new SessionController(
     new ConversationVisualDemoTransport(),

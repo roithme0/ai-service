@@ -1,19 +1,21 @@
 """Injectable native conversation HTTP boundary with caller-owned composition."""
 
 import logging
-from contextlib import aclosing
 from collections.abc import AsyncGenerator, Callable, Mapping
+from contextlib import aclosing
+from http import HTTPStatus
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, RootModel, field_validator
 
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.config import MAX_PROMPT_CHARACTERS
-from app.capabilities.conversations.session_state import SessionBusyError
 from app.capabilities.conversations.presentation import PresentedSession
 from app.capabilities.conversations.response import ResponseModel
 from app.capabilities.conversations.runner import AgentTurnRunner, RunnerClosedError
+from app.capabilities.conversations.session_state import SessionBusyError
 from app.capabilities.conversations.sessions import (
     ObservationLimitError,
     ObservationOverflowError,
@@ -22,12 +24,12 @@ from app.capabilities.conversations.sessions import (
 )
 from app.core.http import require_application_user
 from app.core.identity import ApplicationIdentity
-from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.core.json import FiniteJsonValue
 from app.core.sse import EventStreamResponse, frame, with_heartbeats
 
 _logger = logging.getLogger(__name__)
 _HEARTBEAT_INTERVAL_SECONDS = 15.0
+CurrentOwner = Annotated[ApplicationIdentity, Depends(require_application_user)]
 
 
 class SessionCreationRequest(BaseModel):
@@ -103,8 +105,8 @@ def _error_response(
 
 async def _events(
     first: PresentedSession,
-    updates: AsyncGenerator[PresentedSession, None],
-) -> AsyncGenerator[str, None]:
+    updates: AsyncGenerator[PresentedSession],
+) -> AsyncGenerator[str]:
     try:
         yield frame(SnapshotEvent(snapshot=first))
         async with aclosing(
@@ -120,14 +122,14 @@ async def _events(
         yield frame(ObservationErrorEvent(reason="unknown"))
     except ObservationOverflowError:
         yield frame(ObservationErrorEvent(reason="observation_overflow"))
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         _logger.error("Session observation failed (%s).", type(error).__name__)
         yield frame(ObservationErrorEvent(reason="internal_error"))
 
 
 class _SessionEventResponse(EventStreamResponse):
     def __init__(
-        self, first: PresentedSession, updates: AsyncGenerator[PresentedSession, None]
+        self, first: PresentedSession, updates: AsyncGenerator[PresentedSession]
     ) -> None:
         super().__init__(_events(first, updates), updates, "no-cache")
 
@@ -139,31 +141,32 @@ def create_session_router(
     router = APIRouter(
         prefix="/api/v1/agents/{configuration}/sessions", tags=["conversations"]
     )
+    runner_dependency = Depends(runners_provider)
 
     def resolve_runner(
         configuration: str, runners: Mapping[str, AgentTurnRunner | None]
     ) -> AgentTurnRunner | JSONResponse:
         if configuration not in runners:
             return JSONResponse(
-                status_code=404,
+                status_code=HTTPStatus.NOT_FOUND,
                 content=BoundaryError(kind="unknown_configuration").model_dump(),
             )
         return runners[configuration] or JSONResponse(
-            status_code=503,
+            status_code=HTTPStatus.SERVICE_UNAVAILABLE,
             content=BoundaryError(kind="agent_unavailable").model_dump(),
         )
 
     @router.post(
         "",
-        status_code=201,
+        status_code=HTTPStatus.CREATED,
         response_model=SessionCreated,
         responses={code: {"model": BoundaryError} for code in (400, 404, 503)},
     )
     async def create_session(
         configuration: str,
         body: SessionCreationRequest,
-        owner: ApplicationIdentity = Depends(require_application_user),
-        runners: Mapping[str, AgentTurnRunner | None] = Depends(runners_provider),
+        owner: CurrentOwner,
+        runners: Mapping[str, AgentTurnRunner | None] = runner_dependency,
     ) -> SessionCreated | JSONResponse:
         runner = resolve_runner(configuration, runners)
         if isinstance(runner, JSONResponse):
@@ -185,8 +188,8 @@ def create_session_router(
     async def read_session(
         configuration: str,
         session_id: str,
-        owner: ApplicationIdentity = Depends(require_application_user),
-        runners: Mapping[str, AgentTurnRunner | None] = Depends(runners_provider),
+        owner: CurrentOwner,
+        runners: Mapping[str, AgentTurnRunner | None] = runner_dependency,
     ) -> PresentedSession | JSONResponse:
         runner = resolve_runner(configuration, runners)
         if isinstance(runner, JSONResponse):
@@ -198,7 +201,7 @@ def create_session_router(
 
     @router.post(
         "/{session_id}/turns",
-        status_code=202,
+        status_code=HTTPStatus.ACCEPTED,
         response_model=TurnAccepted,
         responses={code: {"model": BoundaryError} for code in (404, 409, 503)},
     )
@@ -206,8 +209,8 @@ def create_session_router(
         configuration: str,
         session_id: str,
         body: PromptSubmissionRequest,
-        owner: ApplicationIdentity = Depends(require_application_user),
-        runners: Mapping[str, AgentTurnRunner | None] = Depends(runners_provider),
+        owner: CurrentOwner,
+        runners: Mapping[str, AgentTurnRunner | None] = runner_dependency,
     ) -> TurnAccepted | JSONResponse:
         runner = resolve_runner(configuration, runners)
         if isinstance(runner, JSONResponse):
@@ -237,8 +240,8 @@ def create_session_router(
     async def observe_session(
         configuration: str,
         session_id: str,
-        owner: ApplicationIdentity = Depends(require_application_user),
-        runners: Mapping[str, AgentTurnRunner | None] = Depends(runners_provider),
+        owner: CurrentOwner,
+        runners: Mapping[str, AgentTurnRunner | None] = runner_dependency,
     ) -> StreamingResponse | JSONResponse:
         runner = resolve_runner(configuration, runners)
         if isinstance(runner, JSONResponse):

@@ -63,14 +63,14 @@ export class ComposerComponent {
     disabled: this.disabled(),
     editingDisabled: this.editingDisabled(),
   }));
-  private readonly dictationButton = viewChild(DictationButtonComponent);
-  protected readonly dictationBusy = computed(() => this.dictationButton()?.busy() ?? false);
   protected readonly usageExpanded = signal(false);
+  protected readonly dictationBusy = computed(() => this.dictationButton()?.busy() ?? false);
+  private readonly measuredScrollClearance = signal(0);
+
+  private readonly dictationButton = viewChild(DictationButtonComponent);
 
   private readonly panelContainer = viewChild<ElementRef<HTMLElement>>('panelContainer');
   private readonly form = viewChild.required<ElementRef<HTMLFormElement>>('form');
-
-  private readonly measuredScrollClearance = signal(0);
   readonly scrollClearance = this.measuredScrollClearance.asReadonly();
   private stopViewportObservation: (() => void) | null = null;
 

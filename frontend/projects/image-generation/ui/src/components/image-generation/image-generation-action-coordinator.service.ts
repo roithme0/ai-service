@@ -3,6 +3,7 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
 @Injectable()
 export class ImageGenerationActionCoordinator implements OnDestroy {
   private readonly pendingState = signal(false);
+
   readonly pending = this.pendingState.asReadonly();
   private actionEpoch = 0;
   private resultEpoch = 0;

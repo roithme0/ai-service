@@ -23,6 +23,7 @@ export class ImageGenerationLiveDemo implements OnDestroy {
     new HttpImageGenerationTransport('/api/v1', 'demo:default'),
     (state) => this.state.set(state),
   );
+
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly actions: ImageGenerationActions = {

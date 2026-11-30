@@ -1739,13 +1739,13 @@ describe('ChatUiComponent', () => {
       let resizeMessages: (() => void) | undefined;
       const disconnect = vi.fn();
       class HistoryObserver {
+        disconnect = disconnect;
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe(target: Element): void {
           if (target.classList.contains('messages')) {
             resizeMessages = () => this.callback([], this);
           }
         }
-        disconnect = disconnect;
         unobserve(): void {}
       }
       vi.stubGlobal('ResizeObserver', HistoryObserver);
