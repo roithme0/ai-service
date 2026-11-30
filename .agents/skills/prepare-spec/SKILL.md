@@ -1,51 +1,26 @@
 ---
 name: prepare-spec
-description: Pressure-test a scoped software change and create or refine a lightweight, implementation-ready spec. Use only when explicitly invoked for spec-driven delivery; use concept work instead when the direction is still broad or spans multiple potential changes.
+description: Create or refine an implementation-ready spec for a scoped software change and obtain approval. Use when explicitly invoked or assigned the Prepare role.
 ---
 
 # Prepare Spec
 
-Turn an intended software change into an approved direction without prescribing implementation details that the codebase already answers.
+## Establish the direction
 
-## Workflow
+Read repository guidance and inspect relevant code, docs, specs, and contracts. If the direction is still broad or spans multiple possible changes, use concept work first. Discuss the intended outcome, scope, UX, contracts, and integration impact. For frontend work, use the [frontend test guidance](../../../docs/development/frontend-testing.md#frontend-test-guidance) to identify outcomes the spec must make explicit.
 
-1. Read the repository guidance and inspect the relevant code, documentation, existing specs, and established contracts.
-2. Confirm that the request is a bounded change. If it is primarily an exploratory product or architecture direction spanning multiple potential changes, explain that it belongs in concept work before creating a spec.
-3. Spar with the user for as many rounds as the change needs. Pressure-test goals, scope, behavior, UX, contracts, constraints, alternatives, and integration impact. Ask about unresolved choices that materially affect the change; offer recommendations with their tradeoffs. Follow the repository's clarification batch limit; do not force a fixed number of rounds.
-4. Create or update a draft spec from [assets/spec-template.md](assets/spec-template.md) as the direction takes shape. Treat it as the current decision record, not a conversation transcript. Keep unconfirmed material choices under Open Questions, including any recommendations.
-5. Keep only decisions the implementation cannot safely recover from the codebase. Scale detail with ambiguity, blast radius, irreversibility, and contract or migration risk.
-6. Review the draft against the codebase and related specs. Surface conflicts or missing decisions and continue sparring until it satisfies the readiness criteria.
-7. Summarize the material decisions and obtain user confirmation before marking the spec ready. Reuse explicit confirmation already given; do not ask again for unchanged decisions. Present the resulting spec, observable acceptance criteria, confirmation evidence, and unresolved non-blocking risks. When delegated, route user decisions and the handoff through the supervisor. Do not begin implementation. Implementation requires an explicit request to deliver the agreed spec, such as `$deliver-spec`, or existing explicit authorization for the same scope.
+Separate confirmed decisions, repository facts, and proposals. Resolve routine mechanics from established conventions. For material product, scope, UX, architecture, compatibility, or migration choices, obtain caller approval or explicit authority to decide. The caller is the user for direct invocation and the supervisor for delegated preparation. The supervisor can approve within the user's authorized scope and escalates choices beyond it. Record approvals and decisions made under delegated authority. Keep unresolved choices and recommendations with their tradeoffs under Open Questions.
 
-## Decisions and Assumptions
+## Draft and check readiness
 
-- Do not turn missing information into a settled requirement. Distinguish user-confirmed decisions, facts established by repository evidence, and proposed choices.
-- Use the codebase to establish current behavior, contracts, and conventions; cite the relevant evidence when relying on it. Current behavior does not establish the user's intended change.
-- Material product, scope, UX, behavioral, architectural, compatibility, and migration choices require user confirmation or explicit user authorization to decide. Recommendations remain proposals until confirmed. Silence is not confirmation.
-- Routine implementation mechanics may follow established conventions without additional confirmation. Record the scope of user-authorized decision-making and any material decisions made within it.
+Draft in the target repository's `specs/` directory using the [spec template](assets/spec-template.md). Follow local filenames or use `YYYY-MM-DD-<short-kebab-title>.md`. Link related concepts and specs relatively. Keep one spec for ordinary cross-layer work. Split coordination and implementation only when ownership, deployment, contract complexity, or sequencing warrants it. Keep implementation sequencing in the delivery plan. Remove resolved questions and empty optional sections.
 
-## Readiness Criteria
+Before handing off, check that:
 
-A spec is ready for delivery when:
+- The outcome, scope, affected entry points, and behavior callers rely on are clear.
+- Behavior describes starting states, inputs or actions, and observable results. Cover applicable invalid input, failure, retry, cancellation, and overlapping work, including effects on entered values, stored data, and pending state.
+- Changed contracts state fields, meaning, and errors. Record material constraints and cite inherited constraints. For UI changes, state the intended experience and visual direction.
+- Each material acceptance criterion has a stable ID, condition, and expected result that Delivery, Test, and Review can interpret independently.
+- Material decisions have caller approval or were made under explicit authority. Summarize them before marking the spec ready and reuse approval for unchanged decisions. Discuss and record amendments before changing approved direction.
 
-- The outcome and meaningful scope boundaries are clear.
-- Material decisions are user-confirmed or made within explicit user authorization to decide, and those choices are recorded.
-- Acceptance criteria describe observable, verifiable outcomes.
-- No open question would require the implementer to invent a product, architecture, compatibility, or migration decision.
-- For UI-affecting work, the intended experience, interaction model, important states, and visual direction are clear enough that implementation does not require inventing product decisions.
-- For non-UI work, the absence of UI impact is explicit.
-
-## Detail and Splitting
-
-- Omit obvious implementation mechanics, exhaustive file lists, and details already established by the codebase.
-- Include error cases, compatibility, migration, security, rollout, or validation detail only in proportion to their risk.
-- Use one spec by default, including for ordinary cross-layer work.
-- Split coordination and implementation specs only when independent ownership, deployment boundaries, contract complexity, or sequencing makes the separation useful.
-- Keep implementation sequencing out of the spec; it belongs to `$deliver-spec`.
-
-## Spec Maintenance
-
-- Store specs in `.agents/specs/` relative to the target repository root. Follow existing filename conventions there; otherwise use `YYYY-MM-DD-<short-kebab-title>.md`.
-- Use relative Markdown links to related concepts and specs, including across artifact folders.
-- Remove resolved questions and empty optional sections instead of preserving placeholders.
-- Do not silently change an approved decision. Return to sparring and make the change visible.
+Hand off the spec path, acceptance criteria, approval evidence, and residual risks. A delegated Prepare assignment ends there. For direct preparation, proceed to delivery only when implementation of that scope is explicitly authorized, including through a request to deliver the spec.

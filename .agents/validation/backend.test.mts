@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  cp,
   mkdtemp,
   mkdir,
   readFile,
@@ -14,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backendFingerprint, backendPython, formatBackend, runBackendPytest } from './backend.mts';
+import { backendFingerprint, backendPython, formatBackend, lintBackend, runBackendPytest } from './backend.mts';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const python = backendPython(repository);
@@ -45,8 +46,61 @@ async function fixture(): Promise<string> {
 }
 
 function format(root: string): ReturnType<typeof formatBackend> {
-  return formatBackend(root, join(root, '.agents/.codex-validation/backend/manual'), python);
+  return formatBackend(root, join(root, '.codex-validation/backend/manual'), python);
 }
+
+void test('backend lint reports Ruff and discovered AST violations without changing files', async () => {
+  const root = await fixture();
+  const runner = 'backend/scripts/lint_ast.py';
+  const rules = 'backend/scripts/ast_checks';
+  await cp(join(repository, rules), join(root, rules), { recursive: true });
+  await cp(join(repository, runner), join(root, runner));
+  await writeFile(
+    join(root, rules, 'marker_rule.py'),
+    [
+      'import ast',
+      'from collections.abc import Iterator',
+      '',
+      'from ast_checks import Diagnostic',
+      '',
+      '',
+      'def check(tree: ast.Module) -> Iterator[Diagnostic]:',
+      '    for node in ast.walk(tree):',
+      '        if isinstance(node, ast.Name) and node.id == "marker":',
+      '            yield node.lineno, node.col_offset + 1, "Found marker."',
+      '',
+    ].join('\n'),
+  );
+  const literal = [
+    'import sys',
+    'from http import HTTPStatus',
+    '',
+    'def check(response):',
+    '    result = send(status_code=201 if response.ok else 599)',
+    '    assert response.status_code in (200, HTTPStatus.ACCEPTED)',
+    '    assert 404 == response.status',
+    '    assert response.count == 202',
+    '    return result',
+    '',
+    'marker = True',
+    '',
+  ].join('\n');
+  const file = join(root, 'backend/new file.py');
+  const cache = join(root, '.codex-validation/backend/checks');
+  await writeFile(file, literal);
+  await assert.rejects(
+    lintBackend(root, cache, python),
+    /Backend Ruff lint failed[\s\S]*Backend AST lint failed/,
+  );
+  const findings = await readFile(join(cache, 'lint.log'), 'utf8');
+  assert.match(findings, /new file\.py:5:\d+: Use HTTPStatus\.CREATED/);
+  assert.match(findings, /new file\.py:5:\d+: Use a named status constant/);
+  assert.match(findings, /new file\.py:6:\d+: Use HTTPStatus\.OK/);
+  assert.match(findings, /new file\.py:7:\d+: Use HTTPStatus\.NOT_FOUND/);
+  assert.match(findings, /new file\.py:11:1: Found marker\./);
+  assert.equal(findings.trim().split('\n').length, 5);
+  assert.equal(await readFile(file, 'utf8'), literal);
+});
 
 void test('Black formats staged, unstaged, renamed and untracked Python files without changing the index', async () => {
   const root = await fixture();
@@ -118,7 +172,7 @@ void test('missing Python reports a formatting failure without changing files', 
   await assert.rejects(
     formatBackend(
       root,
-      join(root, '.agents/.codex-validation/backend/manual'),
+      join(root, '.codex-validation/backend/manual'),
       join(root, 'missing-python'),
     ),
     /Backend Black formatting failed/,
@@ -129,8 +183,8 @@ void test('missing Python reports a formatting failure without changing files', 
 void test('backend fingerprints track shared tooling and environment metadata while ignoring test output', async () => {
   const root = await fixture();
   const before = await backendFingerprint(root);
-  await mkdir(join(root, '.agents/.codex-validation/backend/manual'), { recursive: true });
-  await writeFile(join(root, '.agents/.codex-validation/backend/manual/log'), 'output');
+  await mkdir(join(root, '.codex-validation/backend/manual'), { recursive: true });
+  await writeFile(join(root, '.codex-validation/backend/manual/log'), 'output');
   await mkdir(join(root, 'backend/tests/.pytest_cache_old'), { recursive: true });
   await writeFile(join(root, 'backend/tests/.pytest_cache_old/log'), 'output');
   assert.equal(await backendFingerprint(root), before);
@@ -180,10 +234,10 @@ def test_paths(tmp_path: Path, pytestconfig: Config) -> None:
     assert temporary.name == "tmp"
     assert cache.name == "cache"
     assert temporary.parent == cache.parent
-    assert temporary.parent.parent == pytestconfig.rootpath.parent / ".agents" / ".codex-validation" / "backend" / "checks"
+    assert temporary.parent.parent == pytestconfig.rootpath.parent / ".codex-validation" / "backend" / "checks"
 `,
   );
-  const cache = join(root, '.agents/.codex-validation/backend/checks');
+  const cache = join(root, '.codex-validation/backend/checks');
   await runBackendPytest(root, cache, python);
   await runBackendPytest(root, cache, python);
   const runs = (await readdir(cache)).filter((name) => name.startsWith('pytest-'));

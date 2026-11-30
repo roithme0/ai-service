@@ -1,18 +1,19 @@
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
 import asyncio
 import json
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from http import HTTPStatus
 
 import httpx2
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import pytest
 
-from app.core.config import ProviderSettings
+from app.capabilities.embeddings.config import DIMENSIONS, MODEL, PROFILE
 from app.capabilities.embeddings.http import router
 from app.capabilities.embeddings.lifecycle import embedding_service
-from app.capabilities.embeddings.config import DIMENSIONS, MODEL, PROFILE
 from app.capabilities.embeddings.service import EmbeddingService
+from app.core.config import ProviderSettings
 
 
 @pytest.fixture
@@ -83,7 +84,7 @@ def test_embedding_request_and_response_are_independent_of_identity(
     response = client.post(
         "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup\nBrand: Farm"}
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.json() == {
         "profile": PROFILE,
         "model": MODEL,
@@ -116,7 +117,7 @@ def test_invalid_requests_never_call_provider(
     body: dict[str, object],
 ) -> None:
     response = client.post("/api/v1/embeddings", json=body)
-    assert response.status_code == 422
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
     assert provider_requests == []
 
 
@@ -149,7 +150,7 @@ def test_malformed_provider_response_is_sanitized(
     response = client.post(
         "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup"}
     )
-    assert response.status_code == 502
+    assert response.status_code == HTTPStatus.BAD_GATEWAY
     assert response.json() == {
         "kind": "embedding_failed",
         "detail": "Embedding generation failed",
@@ -161,7 +162,7 @@ def test_missing_provider_returns_unavailable(application: FastAPI) -> None:
         response = client.post(
             "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup"}
         )
-        assert response.status_code == 503
+        assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         assert response.json() == {
             "kind": "embedding_unavailable",
             "detail": "Embedding provider is not configured",
@@ -194,7 +195,7 @@ def test_provider_failure_is_not_retried_or_exposed(
         response = client.post(
             "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup"}
         )
-        assert response.status_code == 502
+        assert response.status_code == HTTPStatus.BAD_GATEWAY
         assert response.json() == {
             "kind": "embedding_failed",
             "detail": "Embedding generation failed",

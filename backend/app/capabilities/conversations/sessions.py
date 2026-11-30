@@ -14,21 +14,21 @@ from pydantic_ai.run import AgentRunResult
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage, UsageLimits
 
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.config import (
     DEFAULT_SESSION_LIFETIME,
     MAX_ARTIFACTS_PER_SESSION,
     MAX_OBSERVERS_PER_SESSION,
     MAX_PENDING_OBSERVATION_UPDATES,
 )
+from app.capabilities.conversations.identity import bind_turn_identity
 from app.capabilities.conversations.session_state import (
-    SessionState,
     SessionArtifact,
+    SessionState,
     TurnExecution,
 )
-from app.capabilities.conversations.artifacts import ArtifactCapability
-from app.capabilities.conversations.identity import bind_turn_identity
-from app.core.json import FiniteJsonValue
 from app.core.identity import ApplicationIdentity
+from app.core.json import FiniteJsonValue
 
 
 def _utc_now() -> datetime:
@@ -217,7 +217,7 @@ class AgentSessionRegistry:
 
     async def observe(
         self, session_id: str, *, owner: ApplicationIdentity
-    ) -> AsyncGenerator[SessionSnapshot, None]:
+    ) -> AsyncGenerator[SessionSnapshot]:
         """Yield detached boundary snapshots; disconnect never controls execution."""
         session = self._require_session(session_id, owner)
         observers = self._observers.setdefault(session_id, set())

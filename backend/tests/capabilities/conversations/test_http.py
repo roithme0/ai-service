@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from http import HTTPStatus
 from pathlib import Path
 from typing import Literal
 
@@ -21,10 +22,9 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
-from starlette.types import Message
 from starlette.requests import ClientDisconnect
+from starlette.types import Message
 
-from app.core.identity import ApplicationIdentity
 from app.capabilities.conversations.http import (
     ObservationErrorEvent,
     SessionEvent,
@@ -43,10 +43,15 @@ from app.capabilities.conversations.sessions import (
     SessionNotFoundError,
 )
 from app.capabilities.conversations.turns import create_turn_agent
+from app.core.identity import ApplicationIdentity
 
 BASE = "/api/v1/agents/test/sessions"
 IDENTITY = {"X-Application-User": "test:alice"}
 EVENT_ADAPTER = TypeAdapter(SessionEvent)
+
+
+def empty_runners() -> dict[str, None]:
+    return {}
 
 
 @pytest.fixture(autouse=True)
@@ -64,7 +69,7 @@ def application(runner: AgentTurnRunner) -> FastAPI:
 
 def test_native_frontend_contract_matches_router() -> None:
     app = FastAPI()
-    app.include_router(create_session_router(lambda: {}))
+    app.include_router(create_session_router(empty_runners))
     contract = (
         Path(__file__).resolve().parents[4]
         / "frontend/projects/chat-ui/conversation/src/generated/openapi.json"
@@ -97,9 +102,9 @@ def test_conversation_continues_past_previous_request_cap() -> None:
                     accepted = await client.post(
                         f"{path}/turns", json={"prompt": str(index)}
                     )
-                    assert accepted.status_code == 202
+                    assert accepted.status_code == HTTPStatus.ACCEPTED
                     completed = await updates.until(
-                        lambda snapshot: len(turns(snapshot)) == index + 1
+                        lambda snapshot, index=index: len(turns(snapshot)) == index + 1
                         and turns(snapshot)[-1].lifecycle.status == "completed"
                     )
                 assert completed.usage.requests == 51
@@ -260,7 +265,7 @@ def test_http_admission_live_artifacts_failure_and_multiple_turns() -> None:
                     ],
                 },
             )
-            assert created.status_code == 201
+            assert created.status_code == HTTPStatus.CREATED
             path = f"{BASE}/{created.json()['session_id']}"
             async with stream(app, f"{path}/events") as updates:
                 first = await updates.event()
@@ -268,12 +273,15 @@ def test_http_admission_live_artifacts_failure_and_multiple_turns() -> None:
                 accepted = await asyncio.wait_for(
                     client.post(f"{path}/turns", json={"prompt": "Present."}), 5
                 )
-                assert accepted.status_code == 202 and accepted.json() == {
-                    "kind": "accepted"
-                }
+                assert (
+                    accepted.status_code == HTTPStatus.ACCEPTED
+                    and accepted.json() == {"kind": "accepted"}
+                )
                 await asyncio.wait_for(continuing.wait(), 5)
                 busy = await client.post(f"{path}/turns", json={"prompt": "Rejected."})
-                assert busy.status_code == 409 and busy.json() == {"kind": "busy"}
+                assert busy.status_code == HTTPStatus.CONFLICT and busy.json() == {
+                    "kind": "busy"
+                }
                 active = await updates.until(
                     lambda snapshot: any(
                         isinstance(part, AcceptedArtifact)
@@ -308,12 +316,12 @@ def test_http_admission_live_artifacts_failure_and_multiple_turns() -> None:
                 assert final.usage.tool_calls == 1
                 read = await client.get(path)
                 assert (
-                    read.status_code == 200
+                    read.status_code == HTTPStatus.OK
                     and PresentedSession.model_validate_json(read.content) == final
                 )
                 assert (
                     await client.post(f"{path}/turns", json={"prompt": "Follow up."})
-                ).status_code == 202
+                ).status_code == HTTPStatus.ACCEPTED
                 followup = await updates.until(
                     lambda snapshot: len(turns(snapshot)) == 2
                     and turns(snapshot)[-1].lifecycle.status == "failed"
@@ -352,7 +360,7 @@ def test_identity_and_request_validation(identity: str | None) -> None:
             ):
                 assert (
                     await client.request(method, path, json=body, headers=headers)
-                ).status_code == 422
+                ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
             for body in (
                 {"prompt": ""},
                 {"prompt": "  "},
@@ -364,10 +372,10 @@ def test_identity_and_request_validation(identity: str | None) -> None:
                     await client.post(
                         f"{BASE}/missing/turns", json=body, headers=IDENTITY
                     )
-                ).status_code == 422
+                ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
             assert (
                 await client.post(BASE, json={"extra": True}, headers=IDENTITY)
-            ).status_code == 422
+            ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
 
     asyncio.run(exercise())
 
@@ -408,25 +416,31 @@ def test_owner_expiry_configuration_and_shutdown_errors_before_stream_headers() 
                 missing = await client.request(
                     method, f"{BASE}/missing" + suffix, json=body
                 )
-                assert denied.status_code == missing.status_code == 404
+                assert denied.status_code == missing.status_code == HTTPStatus.NOT_FOUND
                 assert denied.json() == missing.json() == {"kind": "unknown"}
             assert (
                 await client.post(BASE.replace("/test/", "/other/"), json={})
-            ).status_code == 404
+            ).status_code == HTTPStatus.NOT_FOUND
             assert (
                 await client.post(BASE.replace("/test/", "/unavailable/"), json={})
-            ).status_code == 503
+            ).status_code == HTTPStatus.SERVICE_UNAVAILABLE
             await runner.close()
-            assert (await client.post(BASE, json={})).status_code == 503
+            assert (
+                await client.post(BASE, json={})
+            ).status_code == HTTPStatus.SERVICE_UNAVAILABLE
             assert (
                 await client.post(f"{path}/turns", json={"prompt": "Hi"})
-            ).status_code == 503
-            assert (await client.get(path)).status_code == 200
+            ).status_code == HTTPStatus.SERVICE_UNAVAILABLE
+            assert (await client.get(path)).status_code == HTTPStatus.OK
             closed = await client.get(f"{path}/events")
-            assert closed.status_code == 200 and closed.text.count("data:") == 1
+            assert (
+                closed.status_code == HTTPStatus.OK and closed.text.count("data:") == 1
+            )
             now += timedelta(minutes=90)
-            assert (await client.get(path)).status_code == 404
-            assert (await client.get(f"{path}/events")).status_code == 404
+            assert (await client.get(path)).status_code == HTTPStatus.NOT_FOUND
+            assert (
+                await client.get(f"{path}/events")
+            ).status_code == HTTPStatus.NOT_FOUND
 
     asyncio.run(exercise())
 
@@ -472,14 +486,15 @@ def test_stream_disconnect_releases_capacity_without_cancelling_execution(
                     15.0,
                 )
                 excess = await client.get(f"{path}/events")
-                assert excess.status_code == 429 and excess.json() == {
-                    "kind": "observation_limit"
-                }
+                assert (
+                    excess.status_code == HTTPStatus.TOO_MANY_REQUESTS
+                    and excess.json() == {"kind": "observation_limit"}
+                )
                 assert (
                     await client.get(
                         f"{path}/events", headers={"X-Application-User": "test:bob"}
                     )
-                ).status_code == 404
+                ).status_code == HTTPStatus.NOT_FOUND
                 await client.post(f"{path}/turns", json={"prompt": "Work."})
                 await asyncio.wait_for(started.wait(), 5)
             async with stream(app, f"{path}/events") as replacement:
@@ -523,7 +538,7 @@ def test_idle_heartbeats_preserve_updates_and_close_pending_observation(
         created = runner.create_session(owner=owner)
         first = runner.read_session(created.session_id, owner=owner)
 
-        async def updates() -> AsyncGenerator[PresentedSession, None]:
+        async def updates() -> AsyncGenerator[PresentedSession]:
             nonlocal reads
             try:
                 while True:
@@ -575,7 +590,7 @@ def test_openapi_documents_route_specific_status_codes(
     method: str, suffix: str, status_codes: set[int]
 ) -> None:
     app = FastAPI()
-    app.include_router(create_session_router(lambda: {}))
+    app.include_router(create_session_router(empty_runners))
     path = BASE.replace("test", "{configuration}") + suffix
     responses = app.openapi()["paths"][path][method]["responses"]
     assert {int(code) for code in responses} == status_codes
@@ -583,7 +598,7 @@ def test_openapi_documents_route_specific_status_codes(
 
 def test_openapi_advertises_native_snapshots_and_typed_sse() -> None:
     app = FastAPI()
-    app.include_router(create_session_router(lambda: {}))
+    app.include_router(create_session_router(empty_runners))
     schema = app.openapi()
     responses = schema["paths"][
         BASE.replace("test", "{configuration}") + "/{session_id}/events"
@@ -634,7 +649,7 @@ def test_errors_after_headers_are_typed_and_close_observation(
         class FailingRunner(AgentTurnRunner):
             async def observe_session(
                 self, session_id: str, *, owner: ApplicationIdentity
-            ) -> AsyncGenerator[PresentedSession, None]:
+            ) -> AsyncGenerator[PresentedSession]:
                 try:
                     yield self.read_session(session_id, owner=owner)
                     raise failure("SECRET_OBSERVATION_ERROR")
@@ -660,7 +675,7 @@ def test_errors_after_headers_are_typed_and_close_observation(
         ):
             created = await client.post(BASE, json={})
             response = await client.get(f"{BASE}/{created.json()['session_id']}/events")
-            assert response.status_code == 200
+            assert response.status_code == HTTPStatus.OK
             frames = [
                 EVENT_ADAPTER.validate_json(frame[6:])
                 for frame in response.text.strip().split("\n\n")
@@ -701,9 +716,10 @@ def test_invalid_initialization_rejects_context_and_duplicate_capabilities() -> 
                 {"artifact_capabilities": [capability, capability]},
             ):
                 response = await client.post(BASE, json=body)
-                assert response.status_code == 400 and response.json() == {
-                    "kind": "invalid_input"
-                }
+                assert (
+                    response.status_code == HTTPStatus.BAD_REQUEST
+                    and response.json() == {"kind": "invalid_input"}
+                )
             assert (
                 await client.post(
                     BASE,
@@ -716,8 +732,8 @@ def test_invalid_initialization_rejects_context_and_duplicate_capabilities() -> 
                         ]
                     },
                 )
-            ).status_code == 422
-            assert (await client.post(BASE, json={})).status_code == 201
+            ).status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+            assert (await client.post(BASE, json={})).status_code == HTTPStatus.CREATED
 
     asyncio.run(exercise())
 

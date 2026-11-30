@@ -14,6 +14,7 @@ import type { ChatToolCall, ChatToolStatus } from '../../models/chat-message';
 })
 export class ToolCallComponent {
   readonly toolCall = input.required<ChatToolCall>();
+
   protected readonly toolStatusLabels: Record<ChatToolStatus, string> = {
     completed: 'Abgeschlossen',
     failed: 'Fehlgeschlagen',

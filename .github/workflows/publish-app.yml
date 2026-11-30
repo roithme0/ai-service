@@ -43,7 +43,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Validate all non-E2E groups
+      - name: Validate default groups
         working-directory: .
         run: node .agents/validation/run.mts --no-format
 
@@ -53,6 +53,46 @@ jobs:
         with:
           name: chat-ui-browser-diagnostics
           path: frontend/projects/chat-ui/test-results/
+          include-hidden-files: true
+          retention-days: 7
+
+  evals:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e ".[test,dev]"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Run conversation evaluation
+        id: evaluation
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
+          LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
+        run: node .agents/validation/run.mts --no-format --group evals
+      - name: Upload evaluation diagnostics
+        if: failure() && steps.evaluation.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: evals-diagnostics
+          path: .codex-validation/evals/manual/
           include-hidden-files: true
           retention-days: 7
 
@@ -177,13 +217,15 @@ jobs:
       - name: Run Docker-based end-to-end tests
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: node .agents/validation/run.mts --no-format --group e2e --prebuilt-images --ci-prerequisite-contracts
+          LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
+          LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
+        run: node .agents/validation/test.mts --group e2e --prebuilt-images
 
       - name: Collect container logs
         if: failure()
         run: |
-          mkdir -p .agents/.codex-validation/e2e/manual
-          docker compose -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e.override.yml logs --no-color > .agents/.codex-validation/e2e/manual/containers.log 2>&1
+          mkdir -p .codex-validation/e2e/manual
+          docker compose -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e.override.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
 
       - name: Upload end-to-end diagnostics
         if: failure()
@@ -191,14 +233,14 @@ jobs:
         with:
           name: e2e-diagnostics
           path: |
-            .agents/.codex-validation/e2e/manual/*.log
-            .agents/.codex-validation/e2e/manual/playwright-*/test-results/**
-            .agents/.codex-validation/e2e/manual/playwright-*/html-report/**
+            .codex-validation/e2e/manual/*.log
+            .codex-validation/e2e/manual/playwright-*/test-results/**
+            .codex-validation/e2e/manual/playwright-*/html-report/**
           include-hidden-files: true
           retention-days: 7
 
   publish-app:
-    needs: [build-app, build-chat-ui, e2e]
+    needs: [build-app, build-chat-ui, e2e, evals]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     strategy:
@@ -287,7 +329,7 @@ jobs:
           if-no-files-found: error
 
   publish-chat-ui:
-    needs: [build-app, build-chat-ui, e2e]
+    needs: [build-app, build-chat-ui, e2e, evals]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:

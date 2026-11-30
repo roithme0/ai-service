@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from http import HTTPStatus
 
 import httpx2
 import pytest
@@ -7,7 +8,6 @@ from fastapi.testclient import TestClient
 
 from app.capabilities.transcriptions.http import MAX_AUDIO_BYTES, router
 from app.capabilities.transcriptions.service import TranscriptionService
-from test_transcriptions import client, provider_requests
 
 
 @pytest.mark.parametrize(
@@ -28,7 +28,7 @@ def test_supported_media_types_preserve_metadata(
     response = client.post(
         "/api/v1/transcriptions", content=b"audio", headers={"content-type": media}
     )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert f'filename="recording{suffix}"'.encode() in provider_requests[0].content
     assert media.encode() in provider_requests[0].content
 
@@ -37,7 +37,7 @@ def test_missing_content_type_is_rejected(
     client: TestClient, provider_requests: list[httpx2.Request]
 ) -> None:
     response = client.post("/api/v1/transcriptions", content=b"audio")
-    assert response.status_code == 415
+    assert response.status_code == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
     assert response.json() == {
         "kind": "unsupported_audio",
         "detail": "Unsupported audio content type",
@@ -144,7 +144,7 @@ def test_empty_transcript_is_preserved() -> None:
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert response.json() == {"text": ""}
 
 
@@ -158,7 +158,7 @@ def test_missing_key_is_unavailable() -> None:
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-    assert response.status_code == 503
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
     assert response.json()["kind"] == "transcription_unavailable"
 
 
@@ -178,7 +178,7 @@ def test_network_failure_maps_to_safe_failure() -> None:
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-    assert response.status_code == 502
+    assert response.status_code == HTTPStatus.BAD_GATEWAY
     assert response.json() == {
         "kind": "transcription_failed",
         "detail": "Transcription failed",
@@ -204,7 +204,7 @@ def test_configured_model_is_used() -> None:
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-    assert response.status_code == 200
+    assert response.status_code == HTTPStatus.OK
     assert b"custom-model" in requests[0].content
 
 
@@ -285,7 +285,7 @@ def test_application_starts_without_provider_key(
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-        assert response.status_code == 503
+        assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         assert app.state.agent_runners["visual-demo"] is not None
 
 
@@ -305,7 +305,7 @@ def test_provider_deadline_maps_to_safe_http_timeout() -> None:
             content=b"audio",
             headers={"content-type": "audio/ogg"},
         )
-    assert response.status_code == 504
+    assert response.status_code == HTTPStatus.GATEWAY_TIMEOUT
     assert response.json() == {
         "kind": "transcription_timeout",
         "detail": "Transcription timed out",

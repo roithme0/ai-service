@@ -1,5 +1,6 @@
 """Shared HTTP dependencies and error handling."""
 
+from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import FastAPI, Header, Request
@@ -7,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.identity import ApplicationIdentity, IDENTITY_HEADER_PATTERN
+from app.core.identity import IDENTITY_HEADER_PATTERN, ApplicationIdentity
 from app.core.models import (
     HttpErrorResponse,
     RequestValidationErrorResponse,
@@ -53,11 +54,11 @@ def register_error_handlers(application: FastAPI) -> None:
 async def handle_http_exception(
     _request: Request, error: StarletteHTTPException
 ) -> JSONResponse:
-    if error.status_code == 404:
+    if error.status_code == HTTPStatus.NOT_FOUND:
         body = HttpErrorResponse(detail="Not Found", kind="not_found")
-    elif error.status_code == 405:
+    elif error.status_code == HTTPStatus.METHOD_NOT_ALLOWED:
         body = HttpErrorResponse(detail="Method Not Allowed", kind="method_not_allowed")
-    elif error.status_code >= 500:
+    elif error.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         body = HttpErrorResponse(detail="Internal Server Error", kind="internal_error")
     else:
         detail = (
@@ -85,7 +86,10 @@ async def handle_request_validation(
         ],
         kind="request_validation",
     )
-    return JSONResponse(status_code=422, content=body.model_dump(mode="json"))
+    return JSONResponse(
+        status_code=HTTPStatus.UNPROCESSABLE_CONTENT,
+        content=body.model_dump(mode="json"),
+    )
 
 
 async def handle_unexpected_exception(
@@ -93,5 +97,6 @@ async def handle_unexpected_exception(
 ) -> JSONResponse:
     body = HttpErrorResponse(detail="Internal Server Error", kind="internal_error")
     return JSONResponse(
-        status_code=500, content=body.model_dump(mode="json", exclude_none=True)
+        status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+        content=body.model_dump(mode="json", exclude_none=True),
     )

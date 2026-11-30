@@ -7,7 +7,6 @@ from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIResponsesModel
 
 from app import lifespan
-from app.main import create_app
 from app.capabilities.conversations import lifecycle
 from app.capabilities.conversations.config import KochwikiConversationSettings
 from app.capabilities.conversations.runner import AgentTurnRunner, RunnerClosedError
@@ -19,6 +18,7 @@ from app.demos.live_conversation_demo import lifecycle as live_demo_lifecycle
 from app.demos.visual_conversation_demo import (
     lifecycle as visual_conversation_demo_lifecycle,
 )
+from app.main import create_app
 
 
 @pytest.fixture
@@ -93,7 +93,7 @@ def test_application_shutdown_clears_registry_and_closes_all_resources(
     monkeypatch.setattr(
         live_demo_lifecycle,
         "create_live_conversation_demo_agent",
-        lambda settings, mcp_http_client: live_agent,
+        lambda settings, demo_settings, mcp_http_client: live_agent,
     )
 
     async def exercise() -> None:

@@ -1,4 +1,4 @@
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backendPython, runBackendPytest } from './backend.mts';
@@ -6,7 +6,7 @@ import { runCheck } from './shared.mts';
 
 export const toolingFiles = {
   'tooling-shared': ['.agents/validation/shared.test.mts', '.agents/validation/run.test.mts', '.agents/validation/fingerprints.test.mts', '.agents/validation/contracts.test.mts', '.agents/validation/test.test.mts', '.codex/validate.test.mts'],
-  'tooling-frontend': ['.agents/validation/frontend.test.mts', 'frontend/scripts/contract-comparison.test.mjs'],
+  'tooling-frontend': ['.agents/validation/frontend.test.mts', 'frontend/scripts/contract-comparison.test.mjs', 'frontend/eslint-rules/index.test.mts'],
   'tooling-backend': ['.agents/validation/backend.test.mts'],
   'tooling-contracts': ['frontend/scripts/transcription-contract.test.mjs'],
   'tooling-e2e': ['.agents/validation/e2e.test.mts'],
@@ -21,14 +21,17 @@ export const groupDescriptions = {
   backend: 'Backend pytest suite',
   'frontend-app': 'Angular application tests',
   'chat-ui': 'Chat UI unit and component tests',
+  'image-generation': 'Image generation controller tests',
   'chat-ui-browser': 'Chat UI browser component tests',
+  'image-generation-browser': 'Image generation browser component tests',
   e2e: 'Docker-backed application flow',
+  evals: 'Live conversation tool-use evaluation',
 } as const;
 export type TestGroup = keyof typeof groupDescriptions;
 const groups = Object.keys(groupDescriptions) as TestGroup[];
 const tooling = Object.keys(toolingFiles) as TestGroup[];
 const aliases: Readonly<Record<string, readonly TestGroup[]>> = {
-  tooling, 'non-e2e': groups.filter((group) => group !== 'e2e'), all: groups,
+  tooling, 'non-e2e': groups.filter((group) => group !== 'e2e' && group !== 'evals'), all: groups,
 };
 export interface TestSelection { groups: TestGroup[]; nativeArgs: string[]; prebuiltImages: boolean; list: boolean }
 
@@ -57,8 +60,9 @@ export function parseTestArguments(args: readonly string[], allowNative = true):
     else if (arg === '--prebuilt-images') prebuiltImages = true;
     else throw new Error(`Unknown test option: ${arg}`);
   }
-  const resolved = groups.filter((group) => selected ? chosen.has(group) : group !== 'e2e');
+  const resolved = groups.filter((group) => selected ? chosen.has(group) : group !== 'e2e' && group !== 'evals');
   if (nativeArgs.length && (resolved.length !== 1 || !selected)) throw new Error('Native arguments require exactly one concrete group.');
+  if (nativeArgs.length && resolved.includes('evals')) throw new Error('Native runner arguments are not supported for evals.');
   if (prebuiltImages && !resolved.includes('e2e')) throw new Error('--prebuilt-images requires selecting e2e.');
   const boundary = nativeArgs.indexOf('--');
   const group = resolved[0];
@@ -75,8 +79,14 @@ export function parseTestArguments(args: readonly string[], allowNative = true):
 export async function assertToolingMembership(root: string): Promise<void> {
   const registered: string[] = Object.values(toolingFiles).flat();
   const found: string[] = [];
-  for (const [dir, suffix] of [['.agents/validation', '.test.mts'], ['.codex', '.test.mts'], ['frontend/scripts', '.test.mjs']] as const) {
-    for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
+  for (const [dir, suffix] of [['.agents/validation', '.test.mts'], ['.codex', '.test.mts'], ['frontend/scripts', '.test.mjs'], ['frontend/eslint-rules', '.test.mts']] as const) {
+    const entries = await readdir(join(root, dir), { withFileTypes: true }).catch(
+      (error: unknown) => {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
+        throw error;
+      },
+    );
+    for (const entry of entries) {
       if (entry.isFile() && entry.name.endsWith(suffix)) found.push(`${dir}/${entry.name}`);
     }
   }
@@ -87,7 +97,7 @@ export async function assertToolingMembership(root: string): Promise<void> {
 }
 
 export async function runTests(root: string, selection: TestSelection, run: typeof runCheck = runCheck): Promise<void> {
-  const cache = join(root, '.agents/.codex-validation/tests/manual');
+  const cache = join(root, '.codex-validation/tests/manual');
   await mkdir(cache, { recursive: true });
   for (const group of selection.groups) {
     const log = join(cache, `${group}.log`);
@@ -96,13 +106,22 @@ export async function runTests(root: string, selection: TestSelection, run: type
       await run(root, group, ['--test', ...selection.nativeArgs, ...(explicitFiles ? [] : toolingFiles[group as keyof typeof toolingFiles])], log, 120_000);
     } else if (group === 'backend') {
       await runBackendPytest(root, cache, backendPython(root), run, selection.nativeArgs);
+    } else if (group === 'evals') {
+      const base = join(root, '.codex-validation/evals/manual');
+      await mkdir(base, { recursive: true });
+      const directory = await mkdtemp(join(base, 'run-'));
+      const report = join(directory, 'report.json');
+      process.stdout.write(`Evaluation report: ${report}\n`);
+      const output = await run(root, 'evals', ['-m', 'app.evals.conversation_tool_use', '--report', report], join(directory, 'execution.log'), 300_000, backendPython(root));
+      process.stdout.write(output);
     } else if (group === 'e2e') {
       const { testE2E } = await import('./e2e.mts');
-      await testE2E(root, join(root, '.agents/.codex-validation/e2e/manual'), run, selection.prebuiltImages, selection.nativeArgs);
+      await testE2E(root, join(root, '.codex-validation/e2e/manual'), run, selection.prebuiltImages, selection.nativeArgs);
     } else {
       const frontend = join(root, 'frontend');
-      const project = group === 'frontend-app' ? 'ai-service-frontend' : 'chat-ui';
-      await run(frontend, group, [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'test', project, ...(group === 'chat-ui-browser' ? ['--configuration', 'browser'] : []), '--watch=false', ...selection.nativeArgs], log, 300_000);
+      if (group === 'image-generation') await run(frontend, 'image-generation-build', [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'build', 'image-generation'], join(cache, 'image-generation-build.log'), 300_000);
+      const project = group === 'frontend-app' ? 'ai-service-frontend' : (group === 'image-generation' || group === 'image-generation-browser') ? 'image-generation' : 'chat-ui';
+      await run(frontend, group, [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'test', project, ...((group === 'chat-ui-browser' || group === 'image-generation-browser') ? ['--configuration', 'browser'] : []), '--watch=false', ...selection.nativeArgs], log, 300_000);
     }
   }
 }

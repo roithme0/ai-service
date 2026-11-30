@@ -1,40 +1,15 @@
 ---
 name: review-delivery
-description: Review a spec delivery milestone, corrections, or integrated delivery for conformance, correctness, architecture, maintainability, and regression protection. Use when explicitly invoked or assigned the Review role.
+description: Independently review a spec milestone, correction, or integrated delivery against approved behavior and codebase requirements. Use when explicitly invoked or assigned read-only Review.
 ---
 
 # Review Delivery
 
-Perform an evidence-based review of combined production changes and tests. Remain read-only: report findings without editing code, tests, documentation, specs, or plans. The supervisor coordinates remediation and owns completion status.
+Remain read-only. For delegated work, begin after Test's validation handoff. Read repository guidance, the approved spec and plan, production and test changes, and Test's evidence for the assigned scope. For a direct review, report missing evidence affecting the assessment.
 
-## Workflow
+- Independently trace each criterion to delivered behavior and appropriate verification evidence. For required test outcomes, check that assertions would fail on a plausible regression. Check material failure and recovery paths, contracts, UX, codebase fit, and operational risks. Consult the [risk prompts](references/review-criteria.md) for areas that warrant deeper review. For frontend changes, apply the [frontend test guidance](../../../docs/development/frontend-testing.md#frontend-test-guidance).
+- Rerun relevant checks and investigate failures against the spec. For delegated corrections, wait for Test's revalidation, then review the fixes and affected surrounding behavior. Integrated review covers all criteria, combined production/docs and tests, and cross-milestone behavior.
 
-1. Establish whether the assignment covers a milestone, corrections, or final integrated delivery. Read repository guidance, the approved spec in `.agents/specs/`, delivery plan in `.agents/plans/`, relevant related artifacts, and combined production/test changes. Resolve paths from the target repository root. If required artifacts are unavailable, report the conformance gap rather than inferring their contents.
-2. Read [references/review-criteria.md](references/review-criteria.md) and apply each relevant review lane proportionally to the change.
-3. Run safe, relevant validation needed to confirm or challenge the recorded results. Inspect test assertions and behavior independently; passing checks alone do not establish regression protection. Treat failing checks as evidence to assess against the spec, not automatic proof of a production defect.
-4. Trace applicable acceptance criteria to implementation and current evidence. For final review, cover every criterion and the entire integrated delivery, including cross-milestone behavior and all tests, rather than only the latest changes. Do not treat a checked plan item as proof.
-5. Report findings and the assessment for the reviewed scope. When reviewing corrections, inspect the resulting changes and affected surrounding behavior and rerun relevant validation; a summary of fixes is not proof. If Test and Review overlap, inspect subsequently changed tests before concluding.
+Report all current findings in severity order. Give each a severity, title, location, evidence, consequence, and follow-up. Distinguish confirmed defects from risks and questions. Identify the owner when clear (Delivery for production/docs, Test for tests, supervisor or user for material decisions). State explicitly when there are no findings.
 
-## Finding Format
-
-Report all current findings, ordered by severity. For each finding include:
-
-1. Severity and concise title.
-2. Location.
-3. Evidence and why it matters.
-4. Suggested follow-up.
-
-Identify whether follow-up belongs to production/docs (Delivery), tests (Test), or a material decision (supervisor/user), where evidence allows. A test/production disagreement must be resolved against approved behavior, not by assuming either side is correct.
-
-Distinguish confirmed defects from risks or questions. Avoid speculative findings without a plausible failure mode.
-
-## Final Assessment
-
-After the findings, identify the reviewed scope and report:
-
-- `Spec conformance`: conforming, partially conforming, or not conforming.
-- `Validation`: checks run and any gaps.
-- `Codebase impact`: concise assessment of maintainability and structural fit.
-- `Residual risk`: remaining material uncertainty, or `None identified`.
-
-If there are no findings, state that explicitly; do not invent improvements to populate the review.
+Close with the reviewed scope, spec conformance (conforming, partially conforming, or not conforming), validation results and gaps, codebase impact, and residual risk. The supervisor owns remediation coordination and completion.

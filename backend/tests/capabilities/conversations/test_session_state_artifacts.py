@@ -19,7 +19,7 @@ from app.capabilities.conversations.artifacts import (
     ArtifactAccepted,
     ArtifactCapability,
 )
-from app.capabilities.conversations.session_state import SessionState, SessionBusyError
+from app.capabilities.conversations.session_state import SessionBusyError, SessionState
 from app.capabilities.conversations.turns import create_turn_agent
 
 

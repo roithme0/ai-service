@@ -14,14 +14,14 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.toolsets import FunctionToolset
 
-from app.core.identity import ApplicationIdentity
+from app.capabilities.conversations.artifacts import ArtifactCapability
 from app.capabilities.conversations.session_state import SessionBusyError
 from app.capabilities.conversations.sessions import (
     AgentSessionRegistry,
     SessionNotFoundError,
 )
 from app.capabilities.conversations.turns import create_turn_agent
-from app.capabilities.conversations.artifacts import ArtifactCapability
+from app.core.identity import ApplicationIdentity
 
 
 @pytest.fixture(autouse=True)
@@ -121,7 +121,7 @@ def test_active_and_settled_lifecycle_preserves_native_data(outcome: str) -> Non
                 assert len(active.artifacts) == 1
                 assert active.artifacts[0].run_id == running.run_id
                 with pytest.raises(FrozenInstanceError):
-                    setattr(running, "status", "completed")
+                    running.status = "completed"
                 with pytest.raises(SessionNotFoundError):
                     registry.read(
                         created.session_id, owner=ApplicationIdentity("test", "bob")

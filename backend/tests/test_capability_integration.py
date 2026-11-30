@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from http import HTTPStatus
 
 import httpx2
 import pytest
@@ -73,7 +74,7 @@ def test_unavailable_conversations_do_not_block_embeddings(
         response = client.post(
             "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup"}
         )
-        assert response.status_code == 200
+        assert response.status_code == HTTPStatus.OK
         assert len(configured_embeddings) == 1
         assert (
             client.post(
@@ -83,7 +84,7 @@ def test_unavailable_conversations_do_not_block_embeddings(
                     "X-Application-User": "test:user",
                 },
             ).status_code
-            == 503
+            == HTTPStatus.SERVICE_UNAVAILABLE
         )
 
 
@@ -94,7 +95,7 @@ def test_embedding_validation_uses_application_error_envelope(
         response = client.post(
             "/api/v1/embeddings", json={"profile": PROFILE, "input": ""}
         )
-        assert response.status_code == 422
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
         assert response.json()["kind"] == "request_validation"
         assert configured_embeddings == []
 
@@ -116,7 +117,7 @@ def test_missing_provider_does_not_disable_visual_demo(
         response = client.post(
             "/api/v1/embeddings", json={"profile": PROFILE, "input": "Soup"}
         )
-        assert response.status_code == 503
+        assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         assert response.json()["kind"] == "embedding_unavailable"
         assert (
             client.post(
@@ -126,5 +127,5 @@ def test_missing_provider_does_not_disable_visual_demo(
                     "X-Application-User": "test:user",
                 },
             ).status_code
-            == 201
+            == HTTPStatus.CREATED
         )

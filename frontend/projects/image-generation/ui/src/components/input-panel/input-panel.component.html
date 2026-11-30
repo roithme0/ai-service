@@ -1,0 +1,33 @@
+<h2 #heading tabindex="-1">Bild erstellen</h2>
+<div class="surface">
+  <textarea
+    #textarea
+    cdkTextareaAutosize
+    cdkAutosizeMinRows="3"
+    cdkAutosizeMaxRows="10"
+    aria-label="Beschreibung"
+    required
+    placeholder="Beschreiben Sie das Bild, das Sie erstellen möchten"
+    [id]="inputId"
+    [value]="draft()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="error() ? errorId : null"
+    (input)="draftChange.emit(textarea.value)"
+  ></textarea>
+</div>
+@if (error()) {
+  <p class="error" role="alert" [id]="errorId">{{ error() }}</p>
+}
+<div class="actions">
+  @if (canGoBack()) {
+    <button mat-button type="button" (click)="back.emit()">Zurück zum Ergebnis</button>
+  }
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="pending() || !draft().trim()"
+    (click)="generate.emit()"
+  >
+    Bild erstellen
+  </button>
+</div>

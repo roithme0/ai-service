@@ -11,8 +11,8 @@ from pydantic_ai import (
     ToolFailed,
     UnexpectedModelBehavior,
     capture_run_messages,
+    models,
 )
-from pydantic_ai import models
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
@@ -161,9 +161,11 @@ def test_unexpected_tool_exception_propagates_and_native_history_is_inspectable(
             tools=[Tool(lookup_value)],
         )
         async with agent:
-            with capture_run_messages() as history:
-                with pytest.raises(RuntimeError, match="Unexpected tool failure"):
-                    await execute_turn(agent, "Find the value.")
+            with (
+                capture_run_messages() as history,
+                pytest.raises(RuntimeError, match="Unexpected tool failure"),
+            ):
+                await execute_turn(agent, "Find the value.")
             assert any(
                 isinstance(part, ToolCallPart)
                 for message in history

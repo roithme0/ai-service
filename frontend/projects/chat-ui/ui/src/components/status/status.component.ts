@@ -16,8 +16,10 @@ import type { ChatConversationStatus } from '../../models/chat-message';
 })
 export class StatusComponent {
   readonly status = input.required<ChatConversationStatus>();
+
   readonly actionTriggered = output<string>();
   readonly contentRevealed = output<void>();
+
   private readonly revealedStatus = signal<ChatConversationStatus | null>(null);
   protected readonly visible = computed(() => {
     const status = this.status();

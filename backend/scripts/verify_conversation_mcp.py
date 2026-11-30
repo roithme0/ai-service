@@ -8,7 +8,10 @@ from pydantic_ai.messages import ToolReturnPart
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimits
 
-from app.capabilities.conversations.config import MAX_MODEL_REQUESTS_PER_TURN
+from app.capabilities.conversations.config import (
+    MAX_MODEL_REQUESTS_PER_TURN,
+    KochwikiConversationSettings,
+)
 from app.capabilities.conversations.mcp import create_mcp_toolset
 from app.capabilities.conversations.turns import (
     create_openai_model,
@@ -16,7 +19,6 @@ from app.capabilities.conversations.turns import (
     execute_turn,
 )
 from app.core.config import ProviderSettings
-from app.capabilities.conversations.config import KochwikiConversationSettings
 
 
 async def verify(tool_name: str, prompt: str) -> None:
