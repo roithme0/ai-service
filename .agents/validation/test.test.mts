@@ -44,7 +44,7 @@ void test("single tooling group forwards Node options before files", async () =>
     root,
     parseTestArguments([
       "--group",
-      "tooling-contracts",
+      "tooling-frontend",
       "--",
       "--test-name-pattern=generated",
     ]),
@@ -53,7 +53,7 @@ void test("single tooling group forwards Node options before files", async () =>
   assert.deepEqual(calls[0], [
     "--test",
     "--test-name-pattern=generated",
-    "frontend/scripts/transcription-contract.test.mjs",
+    ".agents/validation/frontend.test.mts",
   ]);
 });
 void test("native tooling file selection does not append the whole group", async () => {
@@ -121,13 +121,13 @@ void test("native option values resembling test paths retain registered files", 
     };
     await runTests(
       fixture,
-      parseTestArguments(["--group", "tooling-contracts", "--", ...nativeArgs]),
+      parseTestArguments(["--group", "tooling-frontend", "--", ...nativeArgs]),
       run,
     );
     assert.deepEqual(calls[0], [
       "--test",
       ...nativeArgs,
-      "frontend/scripts/transcription-contract.test.mjs",
+      ".agents/validation/frontend.test.mts",
     ]);
   }
 });
