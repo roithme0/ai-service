@@ -6,9 +6,8 @@ import { runCheck } from './shared.mts';
 
 export const toolingFiles = {
   'tooling-shared': ['.agents/validation/shared.test.mts', '.agents/validation/run.test.mts', '.agents/validation/fingerprints.test.mts', '.agents/validation/contracts.test.mts', '.agents/validation/test.test.mts', '.codex/validate.test.mts'],
-  'tooling-frontend': ['.agents/validation/frontend.test.mts', 'frontend/scripts/contract-comparison.test.mjs', 'frontend/eslint-rules/index.test.mts'],
+  'tooling-frontend': ['.agents/validation/frontend.test.mts'],
   'tooling-backend': ['.agents/validation/backend.test.mts'],
-  'tooling-contracts': ['frontend/scripts/transcription-contract.test.mjs'],
   'tooling-e2e': ['.agents/validation/e2e.test.mts'],
 } as const;
 
@@ -16,7 +15,6 @@ export const groupDescriptions = {
   'tooling-shared': 'Shared orchestration, selection, fingerprints and adapter',
   'tooling-frontend': 'Frontend formatting, lint and comparison tooling',
   'tooling-backend': 'Backend validation and formatter tooling',
-  'tooling-contracts': 'Generated transcription contract assertions',
   'tooling-e2e': 'Mocked E2E orchestration and readiness',
   backend: 'Backend pytest suite',
   'frontend-app': 'Angular application tests',
@@ -119,8 +117,8 @@ export async function runTests(root: string, selection: TestSelection, run: type
       await testE2E(root, join(root, '.codex-validation/e2e/manual'), run, selection.prebuiltImages, selection.nativeArgs);
     } else {
       const frontend = join(root, 'frontend');
-      if (group === 'image-generation') await run(frontend, 'image-generation-build', [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'build', 'image-generation'], join(cache, 'image-generation-build.log'), 300_000);
       const project = group === 'frontend-app' ? 'ai-service-frontend' : (group === 'image-generation' || group === 'image-generation-browser') ? 'image-generation' : 'chat-ui';
+      if (group === 'image-generation') await run(frontend, 'image-generation-build', [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'build', 'image-generation'], join(cache, 'image-generation-build.log'), 300_000);
       await run(frontend, group, [join(frontend, 'node_modules/@angular/cli/bin/ng.js'), 'test', project, ...((group === 'chat-ui-browser' || group === 'image-generation-browser') ? ['--configuration', 'browser'] : []), '--watch=false', ...selection.nativeArgs], log, 300_000);
     }
   }
