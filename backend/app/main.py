@@ -19,14 +19,7 @@ def get_agent_registry(request: Request) -> Mapping[str, AgentTurnRunner | None]
     return request.app.state.agent_runners
 
 
-def create_app() -> FastAPI:
-    mcp_server, mcp_app = create_mcp_server()
-    app = FastAPI(
-        title="AI Service",
-        lifespan=partial(application_lifespan, mcp_server=mcp_server),
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
-    )
+def _register_routers(app: FastAPI) -> None:
     app.include_router(
         create_session_router(get_agent_registry),
         responses={
@@ -37,6 +30,17 @@ def create_app() -> FastAPI:
     app.include_router(embedding_router)
     app.include_router(image_generation_router)
     app.include_router(transcription_router)
+
+
+def create_app() -> FastAPI:
+    mcp_server, mcp_app = create_mcp_server()
+    app = FastAPI(
+        title="AI Service",
+        lifespan=partial(application_lifespan, mcp_server=mcp_server),
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+    )
+    _register_routers(app)
     register_error_handlers(app)
 
     @app.middleware("http")
