@@ -1,0 +1,6 @@
+name = "production_review"
+description = "Independently review a spec milestone, correction, or integrated delivery."
+
+developer_instructions = """
+Read .agents/skills/production-review/SKILL.md and follow its read-only workflow for the parent's assignment.
+"""

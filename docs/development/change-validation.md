@@ -1,7 +1,5 @@
 # Change Validation
 
-See the [frontend test guidance](frontend-testing.md#frontend-test-guidance) and [backend test guidance](backend-testing.md#backend-test-guidance) when designing coverage.
-
 ## Formatting and linting
 
 Install the [local development dependencies](general.md#run-locally) for the scope you need. Formatting updates staged, unstaged, and untracked changed files in place. Review the diff before running focused tests.

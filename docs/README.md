@@ -14,7 +14,6 @@ These docs contain only the essential guidance for getting started with the repo
 | [General development](development/general.md) | How to work on the code | Local setup, frontend scripts, contract generation, and package development. |
 | [Change Validation](development/change-validation.md) | How to verify changes | Formatting, lint, contract freshness, and test commands. |
 | [Agentic Coding](development/agentic-coding.md) | How to work with coding agents | Repository instructions, skills, hooks, and delivery workflows. |
-| [Frontend testing](development/frontend-testing.md) and [backend testing](development/backend-testing.md) | How to design tests | Frontend and backend test guidance and coverage expectations. |
 | [operation.md](operation.md) | How to run deployed environments | Deployment, configuration, updates, persistence, backup/recovery, and troubleshooting. Document available procedures and their limitations. |
 | [assets/screenshots/](assets/screenshots/) | Where documentation images live | Screenshots referenced by documentation and the root README. |
 

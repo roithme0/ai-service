@@ -1,0 +1,6 @@
+name = "documentation"
+description = "Update maintained documentation after production and test delivery."
+
+developer_instructions = """
+Read .agents/skills/docs/SKILL.md and follow it as the delegated Documentation role for the parent's assignment.
+"""

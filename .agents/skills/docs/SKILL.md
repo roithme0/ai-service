@@ -11,7 +11,7 @@ Maintain concise, repository-specific documentation grounded in the implementati
 
 1. Read applicable repository instructions and the relevant existing documentation. Follow established locations, structure, and terminology.
 2. Inspect the implementation and relevant tests to establish current behavior. Identify affected documentation and the canonical home for each topic before adding pages.
-3. Update affected documentation alongside implementation changes. For review-only requests, report unsupported claims and gaps without editing files.
+3. Update documentation affected by implementation changes. For review-only requests, report unsupported claims and gaps without editing files.
 4. Check changed links, command prerequisites and working directories, consistency with the implementation, and duplication. Use an existing documentation check when relevant; do not introduce tooling just to validate prose.
 
 ## Writing rules
