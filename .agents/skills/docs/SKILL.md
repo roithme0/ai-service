@@ -1,17 +1,17 @@
 ---
 name: docs
-description: Write, update, or review maintained repository documentation, including READMEs, guides, and ADRs. Use for documentation changes, consolidation, or implementation changes that affect documented behavior. Excludes temporary plans, concepts, specs, and document artifact formatting.
+description: Write, update, or review maintained repository documentation, including READMEs, guides, and ADRs. Use for documentation changes, consolidation, or deciding whether implementation changes need a documentation update. Excludes temporary plans, concepts, specs, and document artifact formatting.
 ---
 
 # Docs
 
-Maintain concise, repository-specific documentation grounded in the implementation.
+Treat the code as the primary reference for behavior. Keep maintained documentation concise and limited to essential, repository-specific guidance that readers need beyond what clear code already explains.
 
 ## Workflow
 
 1. Read applicable repository instructions and the relevant existing documentation. Follow established locations, structure, and terminology.
-2. Inspect the implementation and relevant tests to establish current behavior. Identify affected documentation and the canonical home for each topic before adding pages.
-3. Update documentation affected by implementation changes. For review-only requests, report unsupported claims and gaps without editing files.
+2. Inspect the implementation and relevant tests to establish current behavior. Identify any existing guidance that the change makes inaccurate.
+3. During implementation, update maintained docs alongside the change only to correct inaccurate guidance or to add essential, lasting, repository-specific guidance readers need to complete a task or understand a contract. Make the smallest edit where the topic is already documented when possible. Apply this threshold directly and finish without doc edits if neither condition applies. For review-only requests, report unsupported claims and gaps without editing files.
 4. Check changed links, command prerequisites and working directories, consistency with the implementation, and duplication. Use an existing documentation check when relevant; do not introduce tooling just to validate prose.
 
 ## Writing rules
