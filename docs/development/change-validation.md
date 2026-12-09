@@ -49,17 +49,21 @@ From **frontend/**, run `npm run test:chat-ui:browser` after installing Playwrig
 
 ## End-to-end browser tests
 
-[Playwright](../../frontend/playwright.config.ts) tests live in [frontend/e2e/](../../frontend/e2e/). Start the [Docker stack](general.md#container-alternative) separately. The default target is `http://localhost:8000`. From **frontend/**, after `npm ci`:
+[Playwright](../../frontend/playwright.config.ts) tests live in [frontend/e2e/](../../frontend/e2e/). From **frontend/**, after `npm ci`, install Chromium on first setup and after Playwright upgrades.
 
 ```powershell
 npx playwright install chromium
-npx playwright test
-npx playwright codegen http://localhost:8000
 ```
 
-Install Chromium on first setup and after Playwright upgrades. Codegen records tests interactively; save reviewed tests as `e2e/<name>.spec.ts` and use `page.goto('/')` for the configured target. Add `--headed` to test runs to watch the browser.
+For browser flows, frontend/backend integration, or local deployment changes, run the focused Docker-backed tests from the **repository root** with Docker running.
 
-For an already-running dev server (or a custom gateway URL):
+```powershell
+node .agents/validation/test.mts --group e2e -- --grep 'scripted conversation'
+```
+
+The runner builds and starts the local stack with the build cache. It uses port 8000 by default or `GATEWAY_PORT` from the process environment. The real-provider smoke test requires the [conversation Live Demo credentials and model](../operation.md#configuration) in the process environment or the repository-root `.env` used by Compose. The stack stays running and the runner writes diagnostic logs under `.codex-validation/e2e/manual/`.
+
+To run Playwright directly against an already-running server, run `npx playwright test` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
 
 ```powershell
 $env:PLAYWRIGHT_BASE_URL = 'http://localhost:4204'
@@ -67,6 +71,6 @@ npx playwright test --headed
 Remove-Item Env:PLAYWRIGHT_BASE_URL
 ```
 
-Codegen takes its URL explicitly. Results and failure traces go to gitignored `e2e/test-results/`, replaced on each run. Current coverage checks landing-page links. Run `node .agents/validation/e2e.mts` from the repository root for browser flow, frontend/backend integration, or local deployment changes. It updates Docker using the build cache and runs Playwright. The stack stays running; logs are in `.codex-validation/e2e/`.
+Direct runs replace `e2e/test-results/`. To record interactions, pass the target URL explicitly to `npx playwright codegen`. Save reviewed tests under `e2e/` and use `page.goto('/')` to honor the configured target.
 
-The [CI workflow](../../.github/workflows/publish-app.yml) defines validation, image testing, and publication dependencies. The isolated runner writes browser results and HTML reports under separate `.codex-validation/e2e/manual/playwright-*/` directories. On failure, the `e2e-diagnostics` artifact contains available results and reports with their run directories preserved, along with top-level manual logs.
+The Docker-backed runner keeps results and HTML reports in separate `.codex-validation/e2e/manual/playwright-*/` directories. The [CI workflow](../../.github/workflows/publish-app.yml) uploads available results and logs as `e2e-diagnostics` on failure.

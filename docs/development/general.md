@@ -26,9 +26,9 @@ npm ci
 npm run start:app
 ```
 
-Open `http://localhost:4204` for the demo selector: **Conversation Visual Demo** (`/demos/conversation/visual`), **Conversation Live Demo** (`/demos/conversation/live`), **Image Generation Visual Demo** (`/demos/image-generation/visual`), or **Image Generation Live Demo** (`/demos/image-generation/live`). API requests proxy to port 8004. The conversation visual demo needs no model credentials or Kochwiki connection. The conversation live demo requires the [provider key and model](../operation.md#configuration); the image generation live demo requires the [provider key, model, and dedicated storage directory](../operation.md#configuration). The image visual demo runs locally with a predefined image and selectable failure scenarios; instructions do not change its image. Refresh or re-enter a conversation demo to start a new session.
+Open `http://localhost:4204` to choose a demo. The conversation visual demo uses a scripted backend, and the image generation visual demo uses a predefined image with selectable failure scenarios. Both work without model credentials. Refresh or re-enter a conversation demo to start a new session.
 
-For model-backed conversations or image generation, copy [backend/.env.example](../../backend/.env.example) to `backend/.env` and configure the [required settings](../operation.md#configuration). Restart the backend after configuration changes. Interactive API documentation is at `http://localhost:8004/api/docs`.
+For live demos, copy [backend/.env.example](../../backend/.env.example) to `backend/.env`, set the [required provider, model, and storage settings](../operation.md#configuration) for the demo, and restart the backend. The live demos share the unverified `demo:default` identity across browsers. The frontend proxies API requests to port 8004. Interactive API documentation is at `http://localhost:8004/api/docs`.
 
 ### Container alternative
 
@@ -45,7 +45,6 @@ Open `http://localhost:8000` (or the configured `GATEWAY_PORT`). Containers have
 Run `npm run <script>` from **frontend/** after `npm ci`. Common scripts in [package.json](../../frontend/package.json) include:
 
 - `start:app`, `build:app`, and `watch:app` run or build the app. See [chat UI development](#develop-the-chat-ui-package) and [image generation development](#develop-the-image-generation-package) for library commands.
-- `generate:image-generation-contract` and `check:image-generation-contract` update or verify the image generation contract; see [generated contracts](#update-generated-contracts) for all contracts and prerequisites.
 - `test:app` and `test:image-generation` run focused test groups. Browser tests require Playwright Chromium.
 - `ng` forwards arguments to the Angular CLI.
 
