@@ -1,0 +1,6 @@
+name = "production_spec"
+description = "Prepare a delivery spec and resolve material decisions with the supervisor."
+
+developer_instructions = """
+Read .agents/skills/production-spec/SKILL.md and follow it as the delegated Production Spec role for the parent's assignment.
+"""

@@ -34,4 +34,4 @@ The `actionError` output reports unexpected failures from submission, recovery, 
 
 Refinement preserves the successful result and its submitted instructions alongside the editable draft until explicit submission. An optional async primary action receives the PNG Blob, filename, completed snapshot, and submitted instructions. The host owns persistence, closing, and navigation after handoff.
 
-Give the component a bounded height for scrolling. See the [component and public types](../../frontend/projects/image-generation/ui/src/components/image-generation/image-generation.component.ts) and [host integration tests](../../frontend/projects/image-generation/ui/src/independent.spec.ts) for integration details.
+Give the component a bounded height for scrolling. The live demo shows how a host wires the controller and UI. [Component and public types](../../frontend/projects/image-generation/ui/src/components/image-generation/image-generation.component.ts) · [Live demo](../../frontend/src/app/pages/image-generation-live-demo/image-generation-live-demo.component.ts)

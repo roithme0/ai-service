@@ -20,7 +20,7 @@ A session connects one owner to one configured agent. The service manages execut
 
 - Every request supplies exactly one `X-Application-User: encodeURIComponent(issuer):encodeURIComponent(subject)` assertion. Both components must be nonempty, correctly percent-encoded UTF-8. Ownership compares decoded pairs, preserving exact issuer spelling and decoding once; equivalent encodings identify the same owner.
 - Kochwiki MCP requests carry the session owner's assertion in the same header, encoded independently for each background turn. Identity is transport metadata and is not added to model context or tool arguments. Kochwiki resolves the pair to its own user ID for proposal ownership checks.
-- This is a temporary, unverified assertion flow. Neither the session API nor this MCP forwarding authenticates the caller; authenticated delegation remains future work.
+- The session API and Kochwiki MCP forwarding use unverified assertions. Authentication belongs at the hosting boundary.
 - Sessions expire 90 minutes after creation; activity does not extend them. Unknown, expired, and other-owner sessions return the same not-found result.
 - Only one turn may run per session. An overlapping submission is rejected without creating another execution.
 - An admitted turn may finish after expiry, but expiry still prevents further reads and submissions.

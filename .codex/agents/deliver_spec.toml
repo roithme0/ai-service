@@ -1,6 +1,0 @@
-name = "deliver_spec"
-description = "Implement an approved spec milestone or assigned production correction."
-
-developer_instructions = """
-Read .agents/skills/deliver-spec/SKILL.md and follow its delegated Delivery route for the parent's assignment.
-"""

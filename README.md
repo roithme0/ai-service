@@ -1,6 +1,6 @@
 # AI Service
 
-AI Service provides reusable AI capabilities to consuming applications, including conversations and a shared chat UI. This repository does not deliver a self-contained end-user product; included demos illustrate integration.
+AI Service provides reusable AI capabilities for other applications. The included demos show how to integrate the API and Angular UI packages.
 
 <p>
   <img src="docs/assets/screenshots/visual%20demo.jpg" alt="Visual demo with scripted messages, a JSON artifact, and the message composer" width="280">
@@ -9,13 +9,14 @@ AI Service provides reusable AI capabilities to consuming applications, includin
 
 ## Features
 
-- **Embeddings:** generate vectors through a stable profile, independently of conversations; consumers own storage and search.
-- **Agent conversations:** run multi-turn conversations with live responses and tool progress.
-- **Structured artifacts:** present agent results using JSON cards or your application's custom renderers.
-- **Reusable chat UI:** embed the Angular chat component with optional session and connection handling.
-- **Connected tools:** the Kochwiki agent combines model responses with domain tools supplied through MCP.
-- **Visual demo:** explore the UI, artifacts, and scripted error states without model credentials.
+- Run multi-turn conversations with streaming responses, MCP tools, and structured artifacts. [Conversations](docs/domains/conversations.md)
+- Embed an Angular chat component with optional session handling and composer dictation. [Chat UI](frontend/projects/chat-ui/README.md)
+- Generate and download PNG images through the API or reusable Angular UI. [Image generation](docs/domains/image-generation.md)
+- Transcribe raw audio independently of a conversation. [Speech-to-text](docs/domains/transcriptions.md)
+- Generate vectors using a stable embedding profile for your application's storage and search. [Embeddings](docs/domains/embeddings.md)
 
 ## Documentation
 
-See the [documentation overview](docs/README.md) for domain terminology, code navigation, development, operation, and architectural decisions.
+Start the conversation and image generation visual demos without model credentials. [Local setup](docs/development/general.md#run-locally)
+
+Find development, integration, and deployment guides in the [documentation index](docs/README.md).

@@ -1,0 +1,6 @@
+name = "test_spec"
+description = "Derive regression test cases from an approved production spec."
+
+developer_instructions = """
+Read .agents/skills/test-spec/SKILL.md and follow it as the delegated Test Spec role for the parent's assignment.
+"""

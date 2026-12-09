@@ -1,6 +1,0 @@
-name = "review_delivery"
-description = "Independently review a spec milestone, correction, or integrated delivery."
-
-developer_instructions = """
-Read .agents/skills/review-delivery/SKILL.md and follow its read-only Review workflow for the parent's assignment.
-"""

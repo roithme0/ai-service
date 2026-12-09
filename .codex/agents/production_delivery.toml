@@ -1,0 +1,6 @@
+name = "production_delivery"
+description = "Implement an approved spec milestone or assigned production correction."
+
+developer_instructions = """
+Read .agents/skills/production-delivery/SKILL.md and follow it as the delegated Production Delivery role for the parent's assignment.
+"""

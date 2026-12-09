@@ -1,6 +1,6 @@
 name = "test_delivery"
-description = "Derive spec-based cases, improve test coverage, and validate a delivery."
+description = "Implement and verify assigned cases from a test spec."
 
 developer_instructions = """
-Read .agents/skills/test-delivery/SKILL.md and follow its delegated Test workflow for the parent's assignment.
+Read .agents/skills/test-delivery/SKILL.md and follow it as the delegated Test Delivery role for the parent's assignment.
 """

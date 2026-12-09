@@ -31,7 +31,7 @@ Create `deployment/.env` from [.env.example](../deployment/.env.example); host-s
 
 Visual Demo (`visual-demo`) needs no provider or Kochwiki settings. Live Demo (`live-demo`) requires `OPENAI_API_KEY` and `LIVE_DEMO_OPENAI_MODEL`; Kochwiki also requires its model and MCP URL. Missing required settings or initialization failure leaves the affected agent unavailable with `503 agent_unavailable`; restart after correcting startup configuration. Kochwiki connects MCP per turn, so an outage can recover on a later turn without restarting.
 
-Live Demo includes a stateless greetings MCP server mounted at `/mcp/` in the backend. Its read-only `greet` and `farewell` tools accept a name and language (`en` or `de`); `greetings://catalog` supplies vocabulary and a fictional club motto. The live agent uses the mounted endpoint through an in-process HTTP transport, with resources indexed each turn and read on demand. No separate MCP process, endpoint configuration, or database is required. Direct local MCP clients can use `http://localhost:8004/mcp/` when running the backend locally; the deployment gateway does not publish this route.
+The conversation Live Demo runs its greetings MCP server in the backend process. Direct MCP clients can reach `http://localhost:8004/mcp/` when running the backend locally. The gateway exposes only the API and frontend routes.
 
 Transcription uses `OPENAI_API_KEY` and its own optional model setting. Missing credentials or an empty model make transcription unavailable without disabling other capabilities. See the [speech-to-text contract](domains/transcriptions.md) for upload limits, errors, and provider handling.
 
@@ -41,7 +41,7 @@ Run one backend replica and one worker with exclusive ownership of its disk-back
 
 For a Kochwiki server on the Docker host, the example uses `http://host.docker.internal:8002/mcp/`; ensure that name resolves on your host. Container `localhost` refers to the container itself.
 
-The API uses the caller-supplied `X-Application-User` header (`encodeURIComponent(issuer):encodeURIComponent(subject)`) for session ownership and forwards the session owner's assertion to Kochwiki MCP on every turn. Both boundaries temporarily accept unverified assertions; authenticated delegation remains future work. Configure HTTPS at the hosting edge.
+Configure HTTPS at the hosting edge. Account for unverified caller identity assertions when exposing the [conversation API](domains/conversations.md#session-rules) and [image generation API](domains/image-generation.md).
 
 ## Deploy or update
 
@@ -88,7 +88,7 @@ Retain deployment configuration and protect backups of credentials. Application 
 | A turn fails | Backend logs, model access, and MCP reachability from the backend. Interrupted external operations may already have taken effect. |
 | Embedding generation fails | `OPENAI_API_KEY`, provider reachability, and embedding logs. |
 | Session returns 404 | Agent configuration, owner header, fixed session expiry, or backend restart. See [session rules](domains/conversations.md#session-rules). |
-| Submission returns 409 | A turn is already running, or the conversation budget is exhausted. |
-| Observation disconnects | Gateway/upstream connectivity. The controller reconnects transient failures; this does not resubmit prompts. |
+| Conversation submission returns 409 `busy` | Wait for the active turn to finish. |
+| Observation disconnects | Check gateway and upstream connectivity. See [conversation recovery behavior](domains/conversations.md#observation-and-recovery). |
 
-The [gateway](../deployment/gateway/nginx.conf) has a 60-second read inactivity timeout for conversation routes and no upstream retries. The transcription route has separate upload and upstream limits described in the [speech-to-text contract](domains/transcriptions.md). [SSE heartbeats](../backend/app/capabilities/conversations/http.py) keep idle streams active every 15 seconds; configure additional proxies to allow a longer read inactivity interval and forward the stream without buffering. A lost admission response does not establish whether execution started; do not blindly replay it. Execution budgets live in [conversations/config.py](../backend/app/capabilities/conversations/config.py).
+The [gateway](../deployment/gateway/nginx.conf) has a 60-second read inactivity timeout for conversation routes and no upstream retries. Conversation SSE sends heartbeats every 15 seconds. Set longer read inactivity timeouts on additional proxies and forward streams without buffering. See the [speech-to-text proxy limits](domains/transcriptions.md#proxy-limits) for audio uploads.

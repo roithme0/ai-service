@@ -1,0 +1,6 @@
+name = "test_review"
+description = "Independently review test implementation against assigned test spec cases."
+
+developer_instructions = """
+Read .agents/skills/test-review/SKILL.md and follow its read-only workflow for the parent's assignment.
+"""

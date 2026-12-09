@@ -1,6 +1,6 @@
 # Chat UI
 
-`@roithme0/chat-ui` provides an Angular 22 conversation UI with optional AI Service integration. It has no Kochwiki dependency.
+`@roithme0/chat-ui` provides an Angular 22 conversation UI with optional AI Service integration.
 
 | Entry point                       | API                                                                                                                         |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ The browser chooses the encoding; consumers must check whether their transcripti
 
 ## Composer dictation
 
-Opt in through the `dictation` and `dictationContextKey` inputs on `ai-chat-ui`. See the [configuration types](ui/src/dictation.ts) and [live demo](../../src/app/pages/conversation-live-demo/conversation-live-demo.component.ts) for default recorder, transcription adapter, and host toast wiring. Backend limits and errors belong to the [speech-to-text contract](../../../docs/domains/transcriptions.md).
+Opt in through the `dictation` and `dictationContextKey` inputs on `ai-chat-ui`. The live demo shows how to wire the recorder, transcription adapter, and host toasts. [Configuration types](https://github.com/roithme0/ai-service/blob/production/frontend/projects/chat-ui/ui/src/dictation.ts) · [Live demo](https://github.com/roithme0/ai-service/blob/production/frontend/src/app/pages/conversation-live-demo/conversation-live-demo.component.ts) · [Speech-to-text contract](https://github.com/roithme0/ai-service/blob/production/docs/domains/transcriptions.md)
 
 - Keep the configuration reference stable. Its factory must return an independent recorder; the composer owns cancellation and disposal.
 - Supply a non-null context key independent of the backend session ID. Keep it stable during a conversation. Before switching or resetting, propagate a new key to the composer synchronously; the live demo shows this ordering.
@@ -141,57 +141,18 @@ export class ChatHost implements OnInit, OnDestroy {
 
 ## Rendering contract
 
-Rendering-only hosts import `ChatUiComponent` and supply their own state and handlers.
+Rendering-only hosts own `turns`, status, and event handling. The component renders turns in supplied order. [Component inputs and outputs](https://github.com/roithme0/ai-service/blob/production/frontend/projects/chat-ui/ui/src/components/chat-ui/chat-ui.component.ts) · [Public content types](https://github.com/roithme0/ai-service/blob/production/frontend/projects/chat-ui/ui/src/models/chat-message.ts)
 
-| Input/output                                   | Contract                                                                                                                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `turns`                                        | Required input. Turns and content render in supplied order.                                                                                                   |
-| `bannerTitle`, `bannerDescription`             | Optional banner content. Omitting both hides the banner; title-to-description spacing appears only when both are present.                                     |
-| `artifactRenderers`                            | Type-to-`artifactRenderer(template)` map. Templates receive payload as `$implicit`, full artifact through `let-artifact="artifact"`.                          |
-| `conversationStatus`                           | Loading/error with `message`, `placement: 'conversation' \| 'assistant'`, optional action `{ id, label }`, and optional loading `reveal: 'delayed'` (300 ms). |
-| `composerDisabled` / `composerEditingDisabled` | Block submissions / edits independently; both default to `false`. Editing lock preserves textarea focusability.                                               |
-| `composerPlaceholder` / `mascotAssetPath`      | Defaults: `Nachricht schreiben` / `images`.                                                                                                                   |
-| `messageSubmitted`                             | Emits trimmed nonempty text and `acknowledge()`. Acknowledge acceptance to clear the matching draft. No optimistic prompt is inserted.                        |
-| `statusActionTriggered`                        | Emits the action's opaque ID for the host to handle.                                                                                                          |
-
-### Content and identity
-
-Optional `usage: ChatUsage | null` shows conversation totals below the composer, with expandable detailed counters. Omit usage to hide both views. Hosts supply all counters and `estimatedCostUsd` (decimal string or `null`, meaning unavailable). Costs and compact totals are rounded for display; tooltips retain exact values.
-
-Content items have stable host-supplied `id` values and readonly fields. Optional item `turnId` does not determine ownership: the enclosing turn does.
-
-| Type                      | Fields beyond `id`                                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ChatTurn` (no item ID)   | `runKey`, ordered `content`, `status`: `prompt`, `active`, `completed`, `failed`, `cancelled`, or `unknown`.                                                 |
-| `ChatTextMessage`         | `kind: 'text'`, `role: 'user' \| 'assistant'`, `text`, `isFinal`. Only explicitly final assistant answers use `true`.                                        |
-| `ChatIntermediateMessage` | `kind: 'intermediate'`, `text`: user-facing progress, never provider reasoning.                                                                              |
-| `ChatToolCall`            | `kind: 'tool'`, literal `name`, `status`: `requested`, `running`, `completed`, `failed`, `not_executed`, or `outcome_unknown`. Arguments/results are hidden. |
-| `ChatTurnFailure`         | `kind: 'failure'`, `text`. Current error status covers a trailing failure marker; it remains in later history.                                               |
-| `ChatArtifact`            | `kind: 'artifact'`, `type`, `headline`, recursive JSON `payload`; optional `subtitle` and JSON-object `metadata`.                                            |
-
-- Share one conversation-scoped `runKey` across execution sections; independent prompts use `null`. Keep keys stable across snapshots and distinct across sessions. No section ID or prompt/run association is required.
-- `active` includes admitted work awaiting execution and final text awaiting completion. Final text alone must not end busy state. Retain complete output and accepted artifacts after failure.
-- User text is literal. Assistant/progress text supports headings, paragraphs, emphasis, code, lists, blockquotes, and safe HTTP(S), mail, root-relative, or fragment links. Raw HTML and unsafe schemes are not interpreted.
-
-### Interaction behavior
-
-- Enter submits; Shift+Enter inserts a line break. Drafts remain until acknowledgement. Pointer controls preserve focus; initialization/acknowledgement never move it. Mobile keyboard behavior depends on the browser.
-- Loading uses conversation text or assistant dots; errors appear immediately. Rendering-only hosts clear assistant loading when response content appears. The controller shows no sending indicator and starts loading once the accepted prompt is visible.
-- Completed runs with an explicit final answer collapse intermediate messages/tool calls once. Other runs start expanded. Final-answer bars share a details toggle; later manual choices persist for the component lifetime. Ordinary text, artifacts, and failures stay visible; artifact state survives toggles.
-- New content/status normally scrolls to the bottom, even after scrolling up. Detail/artifact toggles use native anchors; positioning depends on browser scroll range. Collapsed details stay mounted but inert; focus inside them is not transferred automatically.
-- Detail transitions respect reduced motion; loading animations do not. Some controls/status labels are German.
+- Keep content IDs and `runKey` values stable across updates and distinct across sessions. Use one `runKey` across sections of the same execution and `null` for independent prompts. The enclosing turn determines content ownership.
+- Keep a turn `active` from admission through execution, even if final text is already visible. Mark only explicit final answers with `isFinal`. The UI uses that flag to collapse intermediate messages and tool calls on completion. Retain captured output and accepted artifacts after a failure.
+- Acknowledge `messageSubmitted` only after admission to clear the matching draft. Publish accepted messages through `turns`. `composerDisabled` controls submissions, and `composerEditingDisabled` controls draft editing independently.
+- Clear assistant loading when response content appears. Handle `statusActionTriggered` using the action ID supplied in the status. Pass `usage` and `model` to display host-provided totals and model information in the composer.
 
 ## Artifact presentation
 
-The built-in `json` renderer displays escaped, formatted `payload.value`. Other types require explicit renderers; missing mappings show an unsupported-presentation message. Cards clip tall bodies with expand/collapse controls and no nested scrolling. Subtitles remain visible when collapsed.
+The built-in `json` renderer formats `payload.value`. For a custom type, add `artifactRenderer(template)` under its type in `artifactRenderers`. The template receives the payload as `$implicit` and the full artifact through `let-artifact="artifact"`. Hosts define any rendering or actions for metadata.
 
-| Capability field                          | Meaning                                                                                                                                              |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`, `description`, `payloadSchema`    | Required type, usage guidance, and complete payload schema. `JSON_ARTIFACT_CAPABILITY` advertises `{ value: <JSON value> }`.                         |
-| `titleDescription`, `subtitleDescription` | Optional header guidance, not payload-field validation. Descriptions must be nonblank and at most 2,000 characters.                                  |
-| `metadataSchema`                          | Optional self-contained JSON Schema draft 2020-12. Metadata is validated separately; omission is checked as `{}`; unadvertised metadata is rejected. |
-
-Advertise capabilities at session creation; renderer registration alone does not advertise them. Renderers receive complete data and do not fetch missing details. Metadata has no built-in rendering/actions. See the [artifact publication rules](https://github.com/roithme0/ai-service/blob/production/docs/domains/artifacts.md#publication-rules) for backend validation and retention.
+Advertise the same types separately at session creation. Use `JSON_ARTIFACT_CAPABILITY` to advertise the built-in type. [Artifact publication contract](https://github.com/roithme0/ai-service/blob/production/docs/domains/artifacts.md#publication-rules)
 
 ## Transport and recovery
 
@@ -204,7 +165,7 @@ Direct transport methods: `createSession(initialization?)`, `readSession(session
 | Observation                                            | Async iterable of complete snapshots and terminal error events. Lifecycle defines turn outcomes; EOF does not mean completion. Leaving/aborting releases the reader without cancelling execution.                                  |
 | Transient observation failure                          | Controller reconnects after one second for network loss, unexpected EOF, capacity limits, overflow, and internal observation errors. Sending waits for a fresh snapshot. Transport itself never retries.                           |
 | Compatibility, unavailable session, malformed response | Reconnection stops. Known terminal outcomes survive observation loss.                                                                                                                                                              |
-| Conversation budget exhausted                          | History stays visible; submissions stop without retry. Reads/observation remain available until expiry.                                                                                                                            |
+| Submission rejected as `busy`                          | Another turn holds the session. The controller retains the draft and waits for lifecycle progress without resubmitting.                                                                                                            |
 | Errors                                                 | `SessionHttpError` includes status/kind: 405 maps to `method_not_allowed`, FastAPI 422 to `validation_error`. Network/malformed responses throw `SessionTransportError`. SSE errors remain typed `SessionEvent` values before EOF. |
 
 `presentSession` maps independent prompts and run groups, including groups without native run IDs. Keys use session identity and presentation ordinals. Only explicit `final_answer` text becomes `isFinal: true`; unphased text is never promoted by position or outcome. Generated TypeScript/Zod schemas validate the contract, including finite recursive JSON.

@@ -1,20 +1,18 @@
 ---
 name: test-delivery
-description: Independently assess and improve regression coverage for an approved spec, milestone, or correction. Use for a delegated Test assignment or direct spec-based testing request.
+description: Implement and verify assigned cases from a test spec. Use for Test Delivery assignments or direct requests to implement specified tests.
 ---
 
 # Test Delivery
 
-Own coverage assessment, test changes, and formal test execution. Coordinate shared test files with Delivery and the supervisor.
+## Implement the assigned cases
 
-## Derive cases from the spec
+- Use the test spec, assigned case IDs, repository guidance, and finished production changes. For a direct request, use the requested case scope.
+- Apply the [shared test design rules](../../references/test-design.md). Verify candidate coverage against the implementation and review the tests listed in the Production Delivery handoff, even if they pass.
+- Keep tests that satisfy a case. Add, update, split, or replace tests as needed. Preserve relevant regression coverage, follow repository rules for removals, and explain each removal.
+- Route production defects or changes needed to the test spec back to the orchestrator, or to the user on a direct request. Continue unaffected cases while those issues are pending.
 
-For new scope or amended criteria, start with the approved spec, assigned scope, and repository guidance. Use the [frontend test guidance](../../../docs/development/frontend-testing.md#frontend-test-guidance) for frontend work. Use the spec or an explicitly identified pre-delivery baseline for contract details. Defer the plan, current implementation and tests, diffs, and change summaries.
+## Verify and hand off
 
-Record each case's criterion ID, starting condition, input or action, and observable expected result, including relevant failures, boundaries, and risks. Escalate ambiguities in expected behavior. Hand off the case record and wait for the supervisor to release implementation evidence. For a direct request, report missing artifacts and record cases before inspecting available implementation evidence. Reuse case records for unchanged criteria.
-
-## Assess and validate
-
-With implementation evidence available, inspect the plan, affected public entry points, and existing assertions. Account for verification of each criterion and map required test outcomes to assertions that would fail on regression. Fill meaningful gaps and improve Delivery-authored tests as warranted under repository test and E2E rules. Run relevant checks and investigate failures against approved behavior. Report production defects and spec ambiguities to the supervisor or direct caller.
-
-Revalidate corrections and affected surrounding behavior. For integrated delivery, assess all criteria, cross-milestone interactions, and relevant regressions. Hand off criteria with verification evidence, including applicable assertions, test changes and rationale, checks and results, gaps, defects, and remaining uncertainty. A standalone request authorizes testing within its scope. Production changes or full delivery require separate authorization.
+- Run focused checks for the assigned cases and affected existing coverage.
+- At handoff for Test Review, map each case ID to its new or existing test or coverage blocker. Include check results and reasons for significant test changes. End the delegated assignment at handoff.
