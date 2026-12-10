@@ -1,34 +1,32 @@
 ---
 name: docs
-description: Write, update, or review maintained repository documentation, including READMEs, guides, and ADRs. Use for documentation changes, consolidation, or deciding whether implementation changes need a documentation update. Excludes temporary plans, concepts, specs, and document artifact formatting.
+description: Write, edit, consolidate, or review maintained repository documentation such as READMEs, guides, and ADRs. Also use when a code change may require documentation updates. Excludes temporary project artifacts and document formatting.
 ---
 
 # Docs
 
-Treat the code as the primary reference for behavior. Keep maintained documentation concise and limited to essential, repository-specific guidance that readers need beyond what clear code already explains.
+Use the implementation as the primary source for current behavior. Keep maintained docs concise and limited to essential, repository-specific guidance readers need beyond what the code already explains.
 
 ## Workflow
 
-1. Read applicable repository instructions and the relevant existing documentation. Follow established locations, structure, and terminology.
-2. Inspect the implementation and relevant tests to establish current behavior. Identify any existing guidance that the change makes inaccurate.
-3. During implementation, update maintained docs alongside the change only to correct inaccurate guidance or to add essential, lasting, repository-specific guidance readers need to complete a task or understand a contract. Make the smallest edit where the topic is already documented when possible. Apply this threshold directly and finish without doc edits if neither condition applies. For review-only requests, report unsupported claims and gaps without editing files.
-4. Check changed links, command prerequisites and working directories, consistency with the implementation, and duplication. Use an existing documentation check when relevant; do not introduce tooling just to validate prose.
+1. Identify the audience, what readers need to do or understand, and where that information belongs in the existing docs. Verify claims about current behavior against the implementation and tests.
+2. Write, revise, or consolidate the requested material using the repository's structure and terminology. Update an existing page when it already owns the topic. For review-only requests, report inaccuracies and gaps.
+3. Check links, command prerequisites, working directories, consistency with the implementation, and duplication. Use manual review and any relevant documentation checks already available in the repository as the only prose validation tools.
+
+## When code changes
+
+Update maintained docs only to correct inaccurate guidance or add essential, lasting guidance readers need to complete a task or understand a contract. Make the smallest edit where the topic already lives. Leave docs untouched if neither condition applies.
 
 ## Writing rules
 
-- Prefer short sections, lists, tables, and small diagrams. Skip filler and empty sections.
-- Explain repository-specific knowledge. Link to upstream documentation for general technology guidance.
-- Give each topic one home; link to it instead of repeating it.
-- Keep commands actionable: state the working directory and required prerequisites. Never include secrets.
-- Describe current behavior; identify proposals explicitly.
-- Preserve accepted ADR reasoning. Record changed decisions in a new ADR and link both records as superseded/superseding. Do not invent historical rationale.
+- Give each topic one home. Link to upstream guides and generated API references for details they already cover.
+- Prefer short sections, lists, tables, or small diagrams where they help. Omit filler and empty sections.
+- State the working directory and prerequisites for commands. Omit secrets.
+- Describe current behavior and label any proposals explicitly. Preserve accepted ADR rationale without inventing historical reasons. Record changed decisions in a new ADR and link both records as superseded and superseding.
 
-## Keep out
+## Keep out of maintained docs
 
-- Exhaustive file lists, copied source code, and handwritten copies of generated API reference.
-- Routine implementation choices, task logs, and PR summaries.
-- Temporary plans, concepts, specs, and unfinished feature designs.
-- One-time rollout, cutover, or migration hints that become obsolete after deployment. Keep these in release notes or task artifacts.
-- Speculative pages for features or procedures we do not have.
-
-Permanent documentation must not link to, cite, or depend on temporary artifacts. Store those artifacts according to the target repository's instructions.
+- Exhaustive file lists, copied source code, and handwritten copies of generated API references.
+- Routine implementation choices, task logs, PR summaries, and speculative pages for features or procedures that do not exist.
+- Temporary plans, concepts, specs, and unfinished designs. Keep maintained docs free of links, citations, and dependencies on [temporary artifacts](../../references/temporary-artifacts.md).
+- One-time rollout, cutover, or migration instructions that expire after deployment. Use release notes or task artifacts where appropriate.

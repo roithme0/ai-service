@@ -1,15 +1,27 @@
 ---
 name: orchestrate-iteration
-description: Implement and verify scoped changes with sequential implementation and test agents, or work solo when no new test cases are needed. Use by default for implementation requests unless the user explicitly selects another workflow or implementation skill.
+description: Implement and verify scoped changes. Work solo when existing coverage suffices or delegate production and tests in sequence when new cases are needed. Use by default for implementation requests unless the user explicitly selects another workflow or implementation skill.
 ---
 
 # Orchestrate Iteration
 
-Delegate to two sub-agents that inherit your model. Work solo when the change needs no new test cases. Use a short brief in the assignments, without separate specs or milestone plans.
+Use the [test design guidance](../../references/test-design.md) to decide whether existing coverage is sufficient or can be adapted without adding cases. Work solo in either case. Delegate when new cases are needed.
 
-- **Brief.** Before implementation, summarize the requested behavior, scope, and relevant edge cases. Give both agents the same brief.
-- **Implementation.** Give the implementation agent ownership of production code. Have them make the change at the boundary that owns the requested behavior. Wait for their handoff before starting the test agent.
-- **Tests.** Have the test agent adapt and add cases as needed, preserving relevant coverage and following the [shared test design guidance](../../references/test-design.md). The test agent derives expected outcomes from the brief and uses the code to locate supported interfaces and wire up tests. Resolve any mismatch between the brief and implementation. Route production fixes back to the implementation agent, then have the test agent recheck affected cases.
-- **Verification and closeout.** Run the relevant checks on the final changes yourself. Update affected maintained documentation using the [docs skill](../docs/SKILL.md). Summarize the change, verification results, and any material coverage gaps or risks.
+Apply the [coding conventions](../../references/coding-conventions.md) to code edits. For database migrations, apply the [migration guidance](../../references/database-migrations.md) during implementation and verification. Include the relevant guidance in each assignment.
 
-When working solo, implement the change and adapt existing tests as needed, then follow the same verification and closeout steps. If you discover a need for new cases, switch to delegation.
+## Work solo
+
+Implement the change and adapt existing tests as needed. If you discover a need for new cases, switch to delegation and include the work already in progress in the handoff.
+
+## Delegate and review in order
+
+Use two subagents that inherit your model. Give both the same short brief covering the requested behavior, scope, and relevant edge cases. Apply the [shared review guidelines](../../references/review-guidelines.md) to both reviews.
+
+1. **Production implementation.** Assign ownership of production code. Ask for the changes and focused check results at handoff.
+2. **Production review.** Review the diff against the brief and the [production review criteria](../../references/review-guidelines.md#production-review). Send findings back to the production agent and recheck fixes before starting test implementation.
+3. **Test implementation.** Assign ownership of test code. Provide the test design guidance and relevant production changes. Ask the agent to derive expected outcomes from the brief, exercise supported interfaces, and report cases and check results at handoff.
+4. **Test review.** Review the diff against the brief and the [test review criteria](../../references/review-guidelines.md#test-review). Send findings back to the test agent and recheck fixes. Route production defects through the production agent and production review before rechecking affected tests.
+
+## Verify and close
+
+After any required reviews pass, run focused checks on the combined changes yourself. Use the [docs skill](../docs/SKILL.md) to make any warranted updates to maintained documentation. Summarize the change, check results, and material coverage gaps or risks.

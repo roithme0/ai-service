@@ -1,30 +1,19 @@
 # Agents Guide
 
-## Coding Rules
-
-- No destructive commands.
-- Strict typing is required. Avoid `Any` and untyped parameters/returns.
-- Keep code comments to a minimum; avoid commenting the obvious.
-
 ## AI Workflow
 
+- No destructive commands.
+- Never commit API keys or tokens.
+- Use `.env` files for local secrets.
 - If a user message is phrased as a question, answer it in chat first and ask for explicit confirmation before making code or file changes.
-- Confirm before touching build or tooling config.
 - Summarize changes and call out risks.
-- Treat backend APIs and published UI packages as contracts for consuming applications. Ship contract changes with generated types and affected in-repo consumers; make breaking changes explicit. Preserve legacy compatibility only when explicitly required.
 
-### Testing
+## Communication Preferences
 
-- Add unit, component, integration, or contract tests where they provide meaningful regression protection. Choose the smallest scope that verifies the behavior. Use a real browser when the behavior depends on layout or native browser interactions. Avoid tests that merely restate implementation details.
-- Create new end-to-end tests only when explicitly requested. Maintain and repair existing end-to-end tests as needed, preserving their regression coverage.
-- Remove existing tests only when redundant, obsolete, flaky, or blocking legitimate refactoring; explain the reason.
-
-## Temporary AI Artifacts
-
-- Store implementation-specific concepts, plans, and specs in `concepts/`, `plans/`, and `specs/`, respectively, relative to the target repository root. Use these locations even when older artifacts live elsewhere.
-- Generated files in these folders are temporary and gitignored. Never commit or force-add them.
-- Keep artifacts available through implementation and final review. Leave cleanup to the human; do not delete them automatically.
-- Permanent documentation must never link to, cite, or depend on these temporary files. Document lasting behavior and contracts directly in maintained documentation, grounded in the implementation.
+- Keep responses concise.
+- Be critical; Be a collaborator; point out potential issues and missed details.
+- Ask clarifying questions when necessary.
+- Clearly communicate uncertainties; minimize false statements.
 
 ## Validation
 
@@ -37,15 +26,3 @@ After edits, run applicable formatting and lint checks, then run only tests that
 - For contract changes, verify freshness using the [generated contract commands](docs/development/general.md#update-generated-contracts). See [local setup](docs/development/general.md#run-locally) for dependencies and use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 Review and trust the Codex hooks before relying on them. The stop hook formats and lints applicable scopes, checks generated contract freshness, and runs the default non-E2E suite. Fix findings introduced by your work and get authorization for broader cleanup. Report incomplete validation and its cause.
-
-## Communication Preferences
-
-- Keep responses concise.
-- Be critical; Be a collaborator; point out potential issues and missed details.
-- Ask clarifying questions when necessary.
-- Clearly communicate uncertainties; minimize false statements.
-
-## Secrets
-
-- Never commit API keys or tokens.
-- Use `.env` files for local secrets.
