@@ -1,0 +1,16 @@
+name: Set up backend
+description: Install Python and backend development dependencies
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+
+    - name: Install backend dependencies
+      shell: bash
+      working-directory: backend
+      run: |
+        python -m venv .venv
+        .venv/bin/python -m pip install -e ".[test,dev]"
