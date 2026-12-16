@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     tags:
-      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - "v[0-9]*.[0-9]*.[0-9]*"
 
 permissions:
   contents: read
@@ -19,26 +19,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-
-      - name: Install backend dependencies
-        working-directory: backend
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install -e ".[test,dev]"
-
-      - name: Install frontend dependencies
-        run: npm ci
+      - name: Set up backend
+        uses: ./.github/actions/setup-backend
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -62,24 +47,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - name: Install backend dependencies
-        working-directory: backend
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install -e ".[test,dev]"
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
+
+      - name: Set up backend
+        uses: ./.github/actions/setup-backend
+
       - name: Run conversation evaluation
         id: evaluation
         env:
@@ -87,6 +61,7 @@ jobs:
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
         run: node .agents/validation/run.mts --no-format --group evals
+
       - name: Upload evaluation diagnostics
         if: failure() && steps.evaluation.outcome == 'failure'
         uses: actions/upload-artifact@v7
@@ -128,12 +103,12 @@ jobs:
             image: roithme0/ai-service-backend
             context: ./backend
             dockerfile: ./backend/Dockerfile
-            build_args: ''
+            build_args: ""
           - name: frontend
             image: roithme0/ai-service-frontend
             context: ./frontend
             dockerfile: ./frontend/Dockerfile
-            build_args: ''
+            build_args: ""
 
     steps:
       - name: Check out repository
@@ -186,16 +161,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
       - name: Install Playwright Chromium
         working-directory: frontend
@@ -295,15 +262,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
       - name: Build library
         run: npm run build:chat-ui
@@ -332,9 +292,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
           registry-url: https://npm.pkg.github.com
-          scope: '@roithme0'
+          scope: "@roithme0"
 
       - name: Download built library
         uses: actions/download-artifact@v8
@@ -360,15 +320,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
       - name: Build library
         run: npm run build:image-generation
@@ -397,9 +350,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
           registry-url: https://npm.pkg.github.com
-          scope: '@roithme0'
+          scope: "@roithme0"
 
       - name: Download built library
         uses: actions/download-artifact@v8

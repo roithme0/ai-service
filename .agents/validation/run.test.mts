@@ -258,6 +258,8 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
     new URL("../../.github/workflows/publish-app.yml", import.meta.url),
     "utf8",
   );
+  const frontendSetup = await readFile(new URL("../../.github/actions/setup-frontend/action.yml", import.meta.url), "utf8");
+  const backendSetup = await readFile(new URL("../../.github/actions/setup-backend/action.yml", import.meta.url), "utf8");
   const commands = [
     ...workflow.matchAll(/run: node \.agents\/validation\/run\.mts([^\r\n]*)/g),
   ].map((match) => match[1].trim().split(/\s+/).filter(Boolean));
@@ -279,14 +281,17 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /push:\s*\n\s*tags:/);
   assert.doesNotMatch(workflow, /npm run check:(conversation|transcription)-contract/);
-  assert.match(workflow, /python -m venv \.venv/);
-  assert.match(workflow, /\[test,dev\]/);
+  assert.match(frontendSetup, /node-version: ['"]24['"]/);
+  assert.match(frontendSetup, /working-directory: frontend\s*\n\s*run: npm ci/);
+  assert.match(backendSetup, /python-version: ['"]3\.13['"]/);
+  assert.match(backendSetup, /working-directory: backend[\s\S]*?python -m venv \.venv[\s\S]*?pip install -e "\.\[test,dev\]"/);
+  for (const job of ["validate", "evals", "e2e", "build-chat-ui", "build-image-generation"]) {
+    const body = workflow.split(new RegExp(`  ${job}:\\r?\\n`))[1]?.split(/\r?\n {2}[\w-]+:/)[0] ?? "";
+    assert.match(body, /uses: actions\/checkout@v6[\s\S]*?uses: \.\/\.github\/actions\/setup-frontend/);
+  }
   assert.match(workflow, /evals:\s*\n\s*needs: validate/);
   const evalJob = workflow.split(/ {2}evals:\r?\n/)[1]?.split(/\r?\n {2}release-metadata:/)[0] ?? "";
-  assert.match(evalJob, /node-version: ['"]24['"]/);
-  assert.match(evalJob, /python-version: ['"]3\.13['"]/);
-  assert.match(evalJob, /working-directory: backend[\s\S]*?pip install -e "\.\[test,dev\]"/);
-  assert.match(evalJob, /working-directory: frontend\s*\n\s*run: npm ci/);
+  assert.match(evalJob, /uses: \.\/\.github\/actions\/setup-backend/);
   assert.match(evalJob, /LIVE_DEMO_OPENAI_MODEL: \$\{\{ vars\.LIVE_DEMO_OPENAI_MODEL \|\| 'gpt-6-luna' \}\}/);
   assert.match(evalJob, /LIVE_DEMO_OPENAI_REASONING_EFFORT: \$\{\{ vars\.LIVE_DEMO_OPENAI_REASONING_EFFORT \|\| 'medium' \}\}/);
   assert.doesNotMatch(evalJob, /continue-on-error|pull_request_target|retry/i);
