@@ -282,7 +282,7 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   assert.match(workflow, /python -m venv \.venv/);
   assert.match(workflow, /\[test,dev\]/);
   assert.match(workflow, /evals:\s*\n\s*needs: validate/);
-  const evalJob = workflow.split(/ {2}evals:\r?\n/)[1]?.split(/\r?\n {2}build-app:/)[0] ?? "";
+  const evalJob = workflow.split(/ {2}evals:\r?\n/)[1]?.split(/\r?\n {2}release-metadata:/)[0] ?? "";
   assert.match(evalJob, /node-version: ['"]24['"]/);
   assert.match(evalJob, /python-version: ['"]3\.13['"]/);
   assert.match(evalJob, /working-directory: backend[\s\S]*?pip install -e "\.\[test,dev\]"/);
@@ -294,17 +294,21 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   assert.match(workflow, /if: failure\(\) && steps\.evaluation\.outcome == 'failure'/);
   assert.match(workflow, /name: evals-diagnostics[\s\S]*?path: \.codex-validation\/evals\/manual\/[\s\S]*?include-hidden-files: true[\s\S]*?retention-days: 7/);
   assert.equal((workflow.match(/OPENAI_API_KEY: \$\{\{ secrets\.OPENAI_API_KEY \}\}/g) ?? []).length, 2);
-  assert.match(workflow, /build-app:\s*\n\s*needs: \[validate\]/);
+  assert.match(workflow, /release-metadata:[\s\S]*?version: \$\{\{ steps\.release\.outputs\.version \}\}[\s\S]*?channel: \$\{\{ steps\.release\.outputs\.channel \}\}/);
+  assert.equal((workflow.match(/- name: Validate release tag/g) ?? []).length, 1);
+  assert.match(workflow, /build-app:\s*\n\s*needs: \[validate, release-metadata\]/);
   assert.match(workflow, /e2e:\s*\n\s*needs: build-app/);
   assert.match(workflow, /build-chat-ui:\s*\n\s*needs: e2e/);
   assert.match(
     workflow,
-    /publish-app:\s*\n\s*needs: \[build-app, build-chat-ui, e2e, evals\]/,
+    /publish-app:\s*\n\s*needs: \[build-app, release-metadata, e2e, evals\]/,
   );
   assert.match(
     workflow,
-    /publish-chat-ui:\s*\n\s*needs: \[build-app, build-chat-ui, e2e, evals\]/,
+    /publish-chat-ui:\s*\n\s*needs: \[build-app, build-chat-ui, release-metadata, e2e, evals\]/,
   );
+  assert.match(workflow, /publish-image-generation:\s*\n\s*needs: \[build-app, build-image-generation, release-metadata, e2e, evals\]/);
+  assert.doesNotMatch(workflow, /needs\.build-chat-ui\.outputs\./);
 });
 
 void test("cache distinguishes partial selection, format state, session and forced runs", async () => {
