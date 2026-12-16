@@ -1,6 +1,6 @@
 ---
 name: concept-creator
-description: Develop a pitch into a temporary Markdown concept in `concepts/` by discussing one open question or decision at a time.
+description: Develop a pitch into a temporary Markdown concept in `.concepts/` by discussing one open question or decision at a time.
 ---
 
 # Concept Creator

@@ -14,6 +14,7 @@ Use the common criteria below with the relevant production or test criteria.
 - **Behavior and contracts.** Trace the requirements through the diff and affected callers. Check compatibility requirements, material failure paths, regressions, and interactions with earlier changes when relevant.
 - **Ownership.** Check module responsibilities, callers, and dependency boundaries. Flag placement that obscures ownership or crosses a boundary.
 - **Reuse.** Look for an existing owner of the same rule or workflow. Recommend reuse when its contract fits, or extraction when callers share a responsibility with a clear home.
+- **Readability.** Flag functions or methods whose implementation details make the main flow hard to follow. Suggest extracting a cohesive concern when a well-named helper makes that flow clearer. Judge the improvement by what a reader can understand at the call site, regardless of line count.
 - **Migrations.** Apply the [database migration guidance](database-migrations.md) when the change includes a migration.
 
 ## Test review

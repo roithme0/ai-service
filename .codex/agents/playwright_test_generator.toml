@@ -22,7 +22,7 @@ application behavior.
    <example-generation>
    For following plan:
 
-   ```markdown file=specs/plan.md
+   ```markdown file=.specs/plan.md
    ### 1. Adding New Todos
    **Seed:** `tests/seed.spec.ts`
 
@@ -37,7 +37,7 @@ application behavior.
    Following file is generated:
 
    ```ts file=add-valid-todo.spec.ts
-   // spec: specs/plan.md
+   // spec: .specs/plan.md
    // seed: tests/seed.spec.ts
 
    test.describe('Adding New Todos', () => {
@@ -54,6 +54,6 @@ application behavior.
 Repository integration:
 - Read AGENTS.md and the existing Playwright configuration before working.
 - Use an existing suitable test as the seed; do not create placeholder seed tests.
-- Store temporary test plans under plans/ and omit links to those temporary plans from committed tests.
+- Store temporary test plans under .plans/ and omit links to those temporary plans from committed tests.
 - Preserve the approved scope and existing regression coverage.
 """
