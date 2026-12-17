@@ -15,9 +15,19 @@ From **backend/**:
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[test,dev]"
+python -m pip install -r requirements-dev.txt
+python -m pip install --no-deps -e .
 python -m uvicorn app.main:app --reload --port 8004
 ```
+
+After changing backend dependencies, regenerate the pinned files from **backend/** with [uv](https://docs.astral.sh/uv/):
+
+```powershell
+uv pip compile pyproject.toml --universal --python-version 3.13 -o requirements.txt
+uv pip compile pyproject.toml --universal --python-version 3.13 --extra test --extra dev --constraint requirements.txt -o requirements-dev.txt
+```
+
+Use `--upgrade` when intentionally updating existing pins, and review both generated files together.
 
 In another terminal, from **frontend/**:
 

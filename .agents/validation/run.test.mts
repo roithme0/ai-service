@@ -284,7 +284,7 @@ void test("CI validation phases cover non-E2E and prebuilt E2E through the centr
   assert.match(frontendSetup, /node-version: ['"]24['"]/);
   assert.match(frontendSetup, /working-directory: frontend\s*\n\s*run: npm ci/);
   assert.match(backendSetup, /python-version: ['"]3\.13['"]/);
-  assert.match(backendSetup, /working-directory: backend[\s\S]*?python -m venv \.venv[\s\S]*?pip install -e "\.\[test,dev\]"/);
+  assert.match(backendSetup, /working-directory: backend[\s\S]*?python -m venv \.venv[\s\S]*?pip install -r requirements-dev\.txt[\s\S]*?pip install --no-deps -e \./);
   for (const job of ["validate", "evals", "e2e", "build-chat-ui", "build-image-generation"]) {
     const body = workflow.split(new RegExp(`  ${job}:\\r?\\n`))[1]?.split(/\r?\n {2}[\w-]+:/)[0] ?? "";
     assert.match(body, /uses: actions\/checkout@v6[\s\S]*?uses: \.\/\.github\/actions\/setup-frontend/);
