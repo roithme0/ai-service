@@ -15,9 +15,19 @@ From **backend/**:
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[test,dev]"
+python -m pip install -r requirements-dev.txt
+python -m pip install --no-deps -e .
 python -m uvicorn app.main:app --reload --port 8004
 ```
+
+After changing backend dependencies, regenerate the pinned files from **backend/** with [uv](https://docs.astral.sh/uv/):
+
+```powershell
+uv pip compile pyproject.toml --universal --python-version 3.13 -o requirements.txt
+uv pip compile pyproject.toml --universal --python-version 3.13 --extra test --extra dev --constraint requirements.txt -o requirements-dev.txt
+```
+
+Use `--upgrade` when intentionally updating existing pins, and review both generated files together.
 
 In another terminal, from **frontend/**:
 
@@ -80,17 +90,17 @@ For manual layout and interaction checks, use [Conversation Visual Demo](http://
 
 After `npm ci`, build the standalone image generation package from **frontend/** with `npm run build:image-generation`, then verify its packed controller entrypoint and declarations with `npm run check:image-generation-package`. Use `npm run pack:image-generation` to build and create a package archive.
 
-Run its focused tests from the **repository root** with `node .agents/validation/test.mts --group image-generation` after completing [local setup](#run-locally). Pass a file or case filter after `--` for targeted checks.
+Run its tests from **frontend/** with `npm run test:image-generation` after completing [local setup](#run-locally). For a specific spec, run `npm run build:image-generation` followed by `npx ng test image-generation --watch=false --include '<spec-path>'`.
 
 ## Evaluate conversation tool use
 
 Complete [local setup](#run-locally), including the editable backend Python 3.13 environment with `test` and `dev` extras, and configure the [conversation Live Demo provider key and model](../operation.md#configuration) in the environment or `backend/.env`. From the **repository root**, run:
 
 ```powershell
-node .agents/validation/run.mts --group evals
+node .agents/validation/backend.mts --evals
 ```
 
-For tests only, use `node .agents/validation/test.mts --group evals`. Each invocation runs the single case afresh against the real model, making paid requests, and writes its report and execution log to a unique directory under `.codex-validation/evals/manual/`. The console shows the report location and available result, model, reasoning, and tool-call evidence. Exit 1 indicates behavioral failure and exit 2 an execution error in the underlying evaluator; centralized commands fail for either or for orchestration errors. Missing credentials are an execution error, not a skip.
+Each invocation runs the single case afresh against the real model, making paid requests, and writes its report and execution log to a unique directory under `.codex-validation/evals/manual/`. The console shows the report location and available result, model, reasoning, and tool-call evidence. The command fails if the evaluation fails or required credentials are missing.
 
 Default validation, `non-e2e`, tooling groups, and hooks exclude evaluations. Explicit `--group all` includes evaluations and E2E. Native runner arguments are not supported for `evals`. The standalone module also accepts a caller-selected `--report` path.
 

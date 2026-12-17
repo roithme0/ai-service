@@ -23,10 +23,10 @@ void test("direct E2E wrapper reports invalid selector arguments without startin
     windowsHide: true,
   });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Unknown test option: --invalid-option/);
+  assert.match(result.stderr, /Usage: node \.agents\/validation\/e2e\.mts \[--prebuilt-images\]/);
 });
 
-void test("direct E2E wrapper dispatches without an import cycle", async () => {
+void test("direct E2E wrapper checks prerequisites before starting Docker", async () => {
   const root = await mkdtemp(join(tmpdir(), "e2e-wrapper-"));
   const source = dirname(fileURLToPath(import.meta.url));
   const destination = join(root, ".agents/validation");
@@ -73,9 +73,7 @@ void test("E2E runs isolate artifacts from other runs and the shared Playwright 
     args,
     _log,
     _timeout,
-    _command,
-    _input,
-    env,
+    { env } = {},
   ) => {
     if (label === "Playwright") {
       assert.deepEqual(args.slice(0, 3), [cli, "test", "--output"]);
@@ -172,8 +170,8 @@ void test("E2E collects diagnostics for Docker and Playwright failures and prese
         ],
       );
       for (const args of diagnostics) {
-        assert.equal(args[5], "docker");
-        assert.equal(args[7]?.["GATEWAY_PORT"], calls[0][7]?.["GATEWAY_PORT"]);
+        assert.equal(args[5]?.executable, "docker");
+        assert.equal(args[5]?.env?.["GATEWAY_PORT"], calls[0][5]?.env?.["GATEWAY_PORT"]);
       }
       for (const name of ["services", "services-logs"]) {
         const report = await readFile(
