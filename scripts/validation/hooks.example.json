@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"$(git rev-parse --show-toplevel)/scripts/validation/codex_hook.py\"",
+            "commandWindows": "python -B (Join-Path (git rev-parse --show-toplevel) 'scripts/validation/codex_hook.py')"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -B \"$(git rev-parse --show-toplevel)/scripts/validation/codex_hook.py\" --groups backend",
+            "commandWindows": "python -B (Join-Path (git rev-parse --show-toplevel) 'scripts/validation/codex_hook.py') --groups backend"
+          }
+        ]
+      }
+    ]
+  }
+}

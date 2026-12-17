@@ -15,19 +15,24 @@ Frontend lint covers the app, packages, and shared tooling. The [custom ESLint p
 
 ## Aggregate validation and focused tests
 
-For a full manual run, complete [local setup](general.md#run-locally) for both backend and frontend and [install Playwright Chromium](#end-to-end-browser-tests). From the **repository root**:
+Install the local development dependencies and Playwright Chromium, then run validation from the repository root. See [local setup](general.md#run-locally) and [browser test setup](#end-to-end-browser-tests).
 
 ```powershell
-node .agents/validation/run.mts
+python -B scripts/validation/validate.py --list
+python -B scripts/validation/validate.py --groups format lint contract backend frontend
 ```
 
-This formats changed files, lints, checks freshness of all generated contracts, and runs the default test groups, including browser components. Live evaluations and E2E are excluded. `--scope frontend|backend` limits formatting and lint. Use `--no-format` to skip formatting. Contract checks run regardless of scope or test group.
+The runner requires Python 3.11+ and Git on PATH. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately.
 
-Validation uses Python 3.13 from `backend/.venv` with the `test` and `dev` extras, frontend npm dependencies, and Playwright Chromium. No running application, Docker, or secrets are needed. See [generated contracts](general.md#update-generated-contracts) for manual freshness checks.
+Run the underlying test command to filter by file or case.
 
-For tests only, use `node .agents/validation/test.mts` from the **repository root**. Discover groups with `--list` and select them with repeated `--group NAME`. The `tooling` group requires both ecosystems; `tooling-frontend` needs no Python. `tooling-e2e` mocks orchestration; actual E2E has [separate prerequisites](#end-to-end-browser-tests). See the [runner](../../.agents/validation/test.mts) for native argument forwarding and individual-file selection.
+| Scope | Command |
+| --- | --- |
+| Backend, from `backend/` with the virtual environment active | `python -m pytest <node-id>` |
+| Frontend, from `frontend/` | `npx ng test ai-service-frontend --watch=false --include '<spec-path>'` |
+| Tooling, from the repository root | `node --test <test-file>` |
 
-For focused backend tests, select `--group backend`; for frontend tests, select `--group frontend-app` or `--group chat-ui`. Pass a file or case filter after `--` for targeted checks. Use the backend virtual environment's Black in your editor to match [the project settings](../../backend/pyproject.toml).
+Review and trust the Codex hooks with `/hooks`. The Stop hook runs combined validation after any Git-visible change, including documentation edits. Formatting covers staged, unstaged, and non-ignored untracked files across the worktree.
 
 Container alternative, from the **repository root**:
 
@@ -55,15 +60,15 @@ From **frontend/**, run `npm run test:chat-ui:browser` after installing Playwrig
 npx playwright install chromium
 ```
 
-For browser flows, frontend/backend integration, or local deployment changes, run the focused Docker-backed tests from the **repository root** with Docker running.
+With Docker running, build the isolated stack and run the complete E2E suite from the **repository root**.
 
 ```powershell
-node .agents/validation/test.mts --group e2e -- --grep 'scripted conversation'
+node .agents/validation/e2e.mts
 ```
 
 The runner builds and starts the local stack with the build cache. It uses port 8000 by default or `GATEWAY_PORT` from the process environment. The real-provider smoke test requires the [conversation Live Demo credentials and model](../operation.md#configuration) in the process environment or the repository-root `.env` used by Compose. The stack stays running and the runner writes diagnostic logs under `.codex-validation/e2e/manual/`.
 
-To run Playwright directly against an already-running server, run `npx playwright test` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
+To run a focused E2E test against the running stack, use `npx playwright test --grep 'scripted conversation'` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
 
 ```powershell
 $env:PLAYWRIGHT_BASE_URL = 'http://localhost:4204'
@@ -73,4 +78,4 @@ Remove-Item Env:PLAYWRIGHT_BASE_URL
 
 Direct runs replace `e2e/test-results/`. To record interactions, pass the target URL explicitly to `npx playwright codegen`. Save reviewed tests under `e2e/` and use `page.goto('/')` to honor the configured target.
 
-The Docker-backed runner keeps results and HTML reports in separate `.codex-validation/e2e/manual/playwright-*/` directories. The [CI workflow](../../.github/workflows/publish-app.yml) uploads available results and logs as `e2e-diagnostics` on failure.
+The Docker-backed runner keeps results and HTML reports in separate `.codex-validation/e2e/manual/playwright-*/` directories. The [CI workflow](../../.github/workflows/publish-app.yml) selects `e2e:prebuilt` and uploads available results and logs as `e2e-diagnostics` on failure.
