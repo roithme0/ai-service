@@ -15,14 +15,15 @@ Frontend lint covers the app, packages, and shared tooling. The [custom ESLint p
 
 ## Aggregate validation and focused tests
 
-Install the local development dependencies and Playwright Chromium, then run validation from the repository root. See [local setup](general.md#run-locally) and [browser test setup](#end-to-end-browser-tests).
+Install the local development dependencies and Playwright Chromium. From the repository root, install the pinned runner into an active Python 3.11+ environment and run validation. See [local setup](general.md#run-locally) and [browser test setup](#end-to-end-browser-tests).
 
 ```powershell
-python -B scripts/validation/validate.py --list
-python -B scripts/validation/validate.py --groups format lint contract backend frontend
+python -m pip install --force-reinstall -r requirements-validation.txt
+ai-setup-validate --list
+ai-setup-validate --groups format lint contract backend frontend
 ```
 
-The runner requires Python 3.11+ and Git on PATH. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately.
+Keep Git and the installed commands on PATH. Rerun the install command when the pin changes. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately.
 
 Run the underlying test command to filter by file or case.
 
@@ -32,7 +33,7 @@ Run the underlying test command to filter by file or case.
 | Frontend, from `frontend/` | `npx ng test ai-service-frontend --watch=false --include '<spec-path>'` |
 | Tooling, from the repository root | `node --test <test-file>` |
 
-Review and trust the Codex hooks with `/hooks`. The Stop hook runs combined validation after any Git-visible change, including documentation edits. Formatting covers staged, unstaged, and non-ignored untracked files across the worktree.
+Launch Codex with `ai-setup-validation-hook` on PATH, then review and trust the hook commands with `/hooks`. The Stop hook runs combined validation after any Git-visible change, including documentation edits. Formatting covers staged, unstaged, and non-ignored untracked files across the worktree.
 
 Container alternative, from the **repository root**:
 

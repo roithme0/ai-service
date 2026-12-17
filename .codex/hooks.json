@@ -5,8 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -B \"$(git rev-parse --show-toplevel)/scripts/validation/codex_hook.py\"",
-            "commandWindows": "python -B (Join-Path (git rev-parse --show-toplevel) 'scripts/validation/codex_hook.py')",
+            "command": "ai-setup-validation-hook",
+            "commandWindows": "ai-setup-validation-hook",
             "timeout": 30,
             "statusMessage": "Recording worktree content before this turn"
           }
@@ -18,8 +18,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -B \"$(git rev-parse --show-toplevel)/scripts/validation/codex_hook.py\" --groups format lint contract backend frontend",
-            "commandWindows": "python -B (Join-Path (git rev-parse --show-toplevel) 'scripts/validation/codex_hook.py') --groups format lint contract backend frontend",
+            "command": "ai-setup-validation-hook --groups format lint contract backend frontend",
+            "commandWindows": "ai-setup-validation-hook --groups format lint contract backend frontend",
             "timeout": 2400,
             "statusMessage": "Formatting changed files and running lint, API contract, tooling, and app checks"
           }

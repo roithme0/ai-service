@@ -1,0 +1,1 @@
+ai-setup-validation @ git+https://github.com/roithme0/ai-setup.git@b63633c0584a043d063aee0d1dce09c71178ca73#subdirectory=scripts/validation

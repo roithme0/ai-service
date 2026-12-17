@@ -24,7 +24,7 @@
     "test:chat-ui:browser": "ng test chat-ui --configuration browser --watch=false",
     "test:image-generation": "ng build image-generation && ng test image-generation --watch=false",
     "test:image-generation:browser": "ng test image-generation --configuration browser --watch=false",
-    "test:tooling": "python -B ../scripts/validation/validate.py --groups backend:tooling",
+    "test:tooling": "ai-setup-validate --groups backend:tooling",
     "format:changed": "node ../.agents/validation/frontend.mts --format",
     "lint": "node ../.agents/validation/frontend.mts --lint",
     "lint:fix": "node ../.agents/validation/frontend.mts --lint-fix",

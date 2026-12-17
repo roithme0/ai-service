@@ -25,12 +25,16 @@ jobs:
       - name: Set up backend
         uses: ./.github/actions/setup-backend
 
+      - name: Install validation runner
+        working-directory: .
+        run: python -m pip install -r requirements-validation.txt
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Validate default groups
         working-directory: .
-        run: python -B scripts/validation/validate.py --groups lint contract backend:tooling backend:pytest frontend
+        run: ai-setup-validate --groups lint contract backend:tooling backend:pytest frontend
 
       - name: Upload browser component diagnostics
         if: failure()
@@ -54,6 +58,9 @@ jobs:
       - name: Set up backend
         uses: ./.github/actions/setup-backend
 
+      - name: Install validation runner
+        run: python -m pip install -r requirements-validation.txt
+
       - name: Run conversation evaluation
         id: evaluation
         env:
@@ -61,7 +68,7 @@ jobs:
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
         run: |
-          python -B scripts/validation/validate.py --groups lint contract
+          ai-setup-validate --groups lint contract
           # Keep paid evals out of `--groups backend`, which runs every configured backend command.
           node .agents/validation/backend.mts --evals
 
@@ -172,6 +179,9 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install validation runner
+        run: python -m pip install -r requirements-validation.txt
+
       - name: Install Playwright Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
@@ -200,7 +210,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
-        run: python -B scripts/validation/validate.py --groups e2e:prebuilt
+        run: ai-setup-validate --groups e2e:prebuilt
 
       - name: Collect container logs
         if: failure()
