@@ -26,8 +26,9 @@ jobs:
         uses: ./.github/actions/setup-backend
 
       - name: Install validation runner
-        working-directory: .
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -59,7 +60,9 @@ jobs:
         uses: ./.github/actions/setup-backend
 
       - name: Install validation runner
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Run conversation evaluation
         id: evaluation
@@ -178,7 +181,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install validation runner
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         working-directory: frontend
