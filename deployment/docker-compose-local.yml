@@ -11,5 +11,9 @@ services:
     build:
       context: ../frontend
 
+  gateway:
+    environment:
+      AI_SERVICE_FRONTEND_DEV_SERVER: ${AI_SERVICE_FRONTEND_DEV_SERVER:-0}
+
 volumes:
   image-generation:

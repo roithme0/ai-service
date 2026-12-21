@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+AI_SERVICE_FRONTEND_ORIGIN=http://frontend:80
+if [ "${AI_SERVICE_FRONTEND_DEV_SERVER:-0}" = 1 ]; then
+    AI_SERVICE_FRONTEND_ORIGIN=http://host.docker.internal:4204
+fi
+export AI_SERVICE_FRONTEND_ORIGIN
+envsubst '${AI_SERVICE_FRONTEND_ORIGIN}' < /etc/nginx/ai-service-gateway.conf.template > /etc/nginx/conf.d/default.conf
+
 upstream=${KOCHWIKI_MCP_URL:-}
 if [ -z "$upstream" ]; then
     exit 0
