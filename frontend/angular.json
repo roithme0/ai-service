@@ -147,7 +147,8 @@
               "buildTarget": "ai-service-frontend:build:production"
             },
             "development": {
-              "buildTarget": "ai-service-frontend:build:development"
+              "buildTarget": "ai-service-frontend:build:development",
+              "allowedHosts": ["ai-service.home.arpa"]
             }
           },
           "defaultConfiguration": "development"

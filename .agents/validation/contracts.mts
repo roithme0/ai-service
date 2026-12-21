@@ -1,8 +1,7 @@
 import { access, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { backendPython } from './backend.mts';
-import { runCheck } from './shared.mts';
+import { backendPython, runCheck } from './shared.mts';
 
 export async function checkContracts(root: string, cache: string, run: typeof runCheck = runCheck): Promise<void> {
   await mkdir(cache, { recursive: true });

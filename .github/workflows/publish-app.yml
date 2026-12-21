@@ -26,8 +26,9 @@ jobs:
         uses: ./.github/actions/setup-backend
 
       - name: Install validation runner
-        working-directory: .
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -59,7 +60,9 @@ jobs:
         uses: ./.github/actions/setup-backend
 
       - name: Install validation runner
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Run conversation evaluation
         id: evaluation
@@ -68,9 +71,7 @@ jobs:
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
         run: |
-          ai-setup-validate --groups lint contract
-          # Keep paid evals out of `--groups backend`, which runs every configured backend command.
-          node .agents/validation/backend.mts --evals
+          ai-setup-validate --groups lint contract ai-evals
 
       - name: Upload evaluation diagnostics
         if: failure() && steps.evaluation.outcome == 'failure'
@@ -180,7 +181,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install validation runner
-        run: python -m pip install -r requirements-validation.txt
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         working-directory: frontend
@@ -216,7 +219,7 @@ jobs:
         if: failure()
         run: |
           mkdir -p .codex-validation/e2e/manual
-          docker compose -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e.override.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
+          docker compose -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e-isolation.yml -f deployment/docker-compose-e2e-prebuilt-images.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
 
       - name: Upload end-to-end diagnostics
         if: failure()

@@ -23,7 +23,9 @@ ai-setup-validate --list
 ai-setup-validate --groups format lint contract backend frontend
 ```
 
-Keep Git and the installed commands on PATH. Rerun the install command when the pin changes. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately.
+Keep Git and the installed commands on PATH. Rerun the install command when the pin changes. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately; see [conversation evaluation](general.md#evaluate-conversation-tool-use) for the paid evaluation.
+
+CI checks out the same pinned revision of the private `roithme0/validation-runner` repository. Configure the `VALIDATION_RUNNER_TOKEN` Actions secret with a token that has read-only contents access to that repository. GitHub does not provide repository secrets to workflows triggered by forked pull requests, so those pull requests cannot run this validation workflow without a separate trusted execution strategy. Do not expose this token to untrusted pull request code.
 
 Run the underlying test command to filter by file or case.
 
@@ -67,7 +69,7 @@ With Docker running, build the isolated stack and run the complete E2E suite fro
 node .agents/validation/e2e.mts
 ```
 
-The runner builds and starts the local stack with the build cache. It uses port 8000 by default or `GATEWAY_PORT` from the process environment. The real-provider smoke test requires the [conversation Live Demo credentials and model](../operation.md#configuration) in the process environment or the repository-root `.env` used by Compose. The stack stays running and the runner writes diagnostic logs under `.codex-validation/e2e/manual/`.
+The runner builds and starts an isolated test stack with the build cache. It uses loopback port 8000 by default or `GATEWAY_PORT` from the process environment. The real-provider smoke test requires the [conversation Live Demo credentials and model](../operation.md#configuration) in the process environment or the repository-root `.env` used by Compose. The stack stays running and the runner writes diagnostic logs under `.codex-validation/e2e/manual/`.
 
 To run a focused E2E test against the running stack, use `npx playwright test --grep 'scripted conversation'` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
 

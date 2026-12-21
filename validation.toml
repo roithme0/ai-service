@@ -75,3 +75,9 @@ name = "prebuilt"
 executable = "node"
 args = [".agents/validation/e2e.mts", "--prebuilt-images"]
 cwd = "."
+
+[[phases.ai-evals]]
+name = "conversation"
+executable = "node"
+args = [".agents/validation/ai-evals.mts"]
+cwd = "."

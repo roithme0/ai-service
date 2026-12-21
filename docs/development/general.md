@@ -42,13 +42,29 @@ For live demos, copy [backend/.env.example](../../backend/.env.example) to `back
 
 ### Container alternative
 
-Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
+Start Certificate Gateway locally as a separate Compose project. Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-local.yml up --build
+docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up --build
 ```
 
-Open `http://localhost:8000` (or the configured `GATEWAY_PORT`). Containers have no source reload. Rebuild after changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
+Open `https://ai-service.home.arpa:4433` or the AI Service URL configured in Caddy. Rebuild after backend changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
+
+#### Frontend live reload through the gateway
+
+With the local stack running on Docker Desktop, start Angular from **frontend/** and leave it running:
+
+```powershell
+npm run start:app -- --host 127.0.0.1
+```
+
+Set `AI_SERVICE_FRONTEND_DEV_SERVER=1` in `deployment/.env` and recreate the AI Service gateway from the **repository root**:
+
+```powershell
+docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up -d --no-deps --force-recreate gateway
+```
+
+Open `https://ai-service.home.arpa:4433` in your local gateway Chrome window. The AI Service gateway forwards the frontend and live-reload WebSocket to Angular on port `4204` and continues to handle `/api`. For a custom hostname, add it to the development `serve` configuration's `allowedHosts` in [frontend/angular.json](../../frontend/angular.json). To switch back to the built frontend, set `AI_SERVICE_FRONTEND_DEV_SERVER=0` and rerun the gateway command.
 
 ## Frontend scripts
 
@@ -97,11 +113,11 @@ Run its tests from **frontend/** with `npm run test:image-generation` after comp
 Complete [local setup](#run-locally), including the editable backend Python 3.13 environment with `test` and `dev` extras, and configure the [conversation Live Demo provider key and model](../operation.md#configuration) in the environment or `backend/.env`. From the **repository root**, run:
 
 ```powershell
-node .agents/validation/backend.mts --evals
+ai-setup-validate --groups ai-evals
 ```
 
 Each invocation runs the single case afresh against the real model, making paid requests, and writes its report and execution log to a unique directory under `.codex-validation/evals/manual/`. The console shows the report location and available result, model, reasoning, and tool-call evidence. The command fails if the evaluation fails or required credentials are missing.
 
-Default validation, `non-e2e`, tooling groups, and hooks exclude evaluations. Explicit `--group all` includes evaluations and E2E. Native runner arguments are not supported for `evals`. The standalone module also accepts a caller-selected `--report` path.
+Standard validation and hooks exclude evaluations. The runner requires explicit group selection; use `--groups ai-evals:conversation` to select this evaluation specifically. The standalone module also accepts a caller-selected `--report` path.
 
 CI runs this evaluation as a blocking publication gate using the Live Demo configuration. Missing credentials, including on fork pull requests, fail the gate. When the evaluation step fails, download `evals-diagnostics` for available reports and logs; artifacts are retained for seven days. A setup failure may prevent report creation. The single explicit greeting attempt does not establish general tool-selection reliability and provider outages can block publication. See the [case and evaluator](../../backend/app/evals/conversation_tool_use.py) and [Pydantic Evals documentation](https://ai.pydantic.dev/evals/).

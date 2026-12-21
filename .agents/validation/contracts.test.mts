@@ -3,9 +3,8 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { backendPython } from "./backend.mts";
 import { checkContracts } from "./contracts.mts";
-import type { runCheck } from "./shared.mts";
+import { backendPython, type runCheck } from "./shared.mts";
 
 async function fixture(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "contract-gate-"));
