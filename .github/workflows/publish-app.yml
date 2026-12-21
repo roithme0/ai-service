@@ -216,7 +216,7 @@ jobs:
         if: failure()
         run: |
           mkdir -p .codex-validation/e2e/manual
-          docker compose -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e.override.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
+          docker compose -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e-isolation.yml -f deployment/docker-compose-e2e-prebuilt-images.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
 
       - name: Upload end-to-end diagnostics
         if: failure()

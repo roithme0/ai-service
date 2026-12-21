@@ -154,14 +154,22 @@ void test("E2E collects diagnostics for Docker and Playwright failures and prese
           [
             "compose",
             "-f",
+            "deployment/docker-compose-common.yml",
+            "-f",
             "deployment/docker-compose-local.yml",
+            "-f",
+            "deployment/docker-compose-e2e-isolation.yml",
             "ps",
             "--all",
           ],
           [
             "compose",
             "-f",
+            "deployment/docker-compose-common.yml",
+            "-f",
             "deployment/docker-compose-local.yml",
+            "-f",
+            "deployment/docker-compose-e2e-isolation.yml",
             "logs",
             "--no-color",
             "--tail",
@@ -198,9 +206,13 @@ void test("prebuilt E2E uses loaded images without building or pulling app image
   const compose = [
     "compose",
     "-f",
+    "deployment/docker-compose-common.yml",
+    "-f",
     "deployment/docker-compose-local.yml",
     "-f",
-    "deployment/docker-compose-e2e.override.yml",
+    "deployment/docker-compose-e2e-isolation.yml",
+    "-f",
+    "deployment/docker-compose-e2e-prebuilt-images.yml",
   ];
   for (const fail of [false, true]) {
     const calls: Parameters<typeof runCheck>[] = [];

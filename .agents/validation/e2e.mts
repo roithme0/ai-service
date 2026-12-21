@@ -4,7 +4,15 @@ import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { runCheck } from './shared.mts';
 
-const compose = ['compose', '-f', 'deployment/docker-compose-local.yml'];
+const compose = [
+  'compose',
+  '-f',
+  'deployment/docker-compose-common.yml',
+  '-f',
+  'deployment/docker-compose-local.yml',
+  '-f',
+  'deployment/docker-compose-e2e-isolation.yml',
+];
 
 interface E2EContext {
   root: string;
@@ -59,7 +67,7 @@ export async function testE2E(
     cache,
     env,
     run,
-    compose: prebuiltImages ? [...compose, '-f', 'deployment/docker-compose-e2e.override.yml'] : compose,
+    compose: prebuiltImages ? [...compose, '-f', 'deployment/docker-compose-e2e-prebuilt-images.yml'] : compose,
     prebuiltImages,
   };
   try {

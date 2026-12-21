@@ -42,13 +42,13 @@ For live demos, copy [backend/.env.example](../../backend/.env.example) to `back
 
 ### Container alternative
 
-Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
+Start Certificate Gateway locally as a separate Compose project. Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-local.yml up --build
+docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up --build
 ```
 
-Open `http://localhost:8000` (or the configured `GATEWAY_PORT`). Containers have no source reload. Rebuild after changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
+Open `https://ai-service.home.arpa:4433` or the AI Service URL configured in Caddy. Containers have no source reload. Rebuild after changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
 
 ## Frontend scripts
 
