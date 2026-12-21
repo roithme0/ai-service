@@ -23,7 +23,7 @@ ai-setup-validate --list
 ai-setup-validate --groups format lint contract backend frontend
 ```
 
-Keep Git and the installed commands on PATH. Rerun the install command when the pin changes. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately.
+Keep Git and the installed commands on PATH. Rerun the install command when the pin changes. Backend checks use the Python 3.13 environment in `backend/.venv`. Omit `format` to run the same checks as CI. Select individual commands with selectors such as `contract:openapi` or `frontend:app`. The [TOML configuration](../../validation.toml) lists the available commands. Live evaluations and E2E run separately; see [conversation evaluation](general.md#evaluate-conversation-tool-use) for the paid evaluation.
 
 Run the underlying test command to filter by file or case.
 

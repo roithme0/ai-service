@@ -2,6 +2,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
+export function backendPython(root: string): string {
+  return join(
+    root,
+    'backend/.venv',
+    process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+  );
+}
+
 export interface FormatResult {
   checked: string[];
   formatted: string[];

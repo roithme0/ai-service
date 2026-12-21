@@ -97,11 +97,11 @@ Run its tests from **frontend/** with `npm run test:image-generation` after comp
 Complete [local setup](#run-locally), including the editable backend Python 3.13 environment with `test` and `dev` extras, and configure the [conversation Live Demo provider key and model](../operation.md#configuration) in the environment or `backend/.env`. From the **repository root**, run:
 
 ```powershell
-node .agents/validation/backend.mts --evals
+ai-setup-validate --groups ai-evals
 ```
 
 Each invocation runs the single case afresh against the real model, making paid requests, and writes its report and execution log to a unique directory under `.codex-validation/evals/manual/`. The console shows the report location and available result, model, reasoning, and tool-call evidence. The command fails if the evaluation fails or required credentials are missing.
 
-Default validation, `non-e2e`, tooling groups, and hooks exclude evaluations. Explicit `--group all` includes evaluations and E2E. Native runner arguments are not supported for `evals`. The standalone module also accepts a caller-selected `--report` path.
+Standard validation and hooks exclude evaluations. The runner requires explicit group selection; use `--groups ai-evals:conversation` to select this evaluation specifically. The standalone module also accepts a caller-selected `--report` path.
 
 CI runs this evaluation as a blocking publication gate using the Live Demo configuration. Missing credentials, including on fork pull requests, fail the gate. When the evaluation step fails, download `evals-diagnostics` for available reports and logs; artifacts are retained for seven days. A setup failure may prevent report creation. The single explicit greeting attempt does not establish general tool-selection reliability and provider outages can block publication. See the [case and evaluator](../../backend/app/evals/conversation_tool_use.py) and [Pydantic Evals documentation](https://ai.pydantic.dev/evals/).

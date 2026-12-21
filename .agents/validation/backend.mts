@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  backendPython,
   changedFiles,
   finishLintChecks,
   git,
@@ -11,14 +12,6 @@ import {
   type FormatResult,
   type PendingFormatting,
 } from './shared.mts';
-
-export function backendPython(root: string): string {
-  return join(
-    root,
-    'backend/.venv',
-    process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
-  );
-}
 
 export async function formatBackend(
   root: string,
@@ -123,27 +116,10 @@ export async function lintBackend(
   ]);
 }
 
-async function runEvaluation(root: string): Promise<void> {
-  const base = join(root, '.codex-validation/evals/manual');
-  await mkdir(base, { recursive: true });
-  const directory = await mkdtemp(join(base, 'run-'));
-  const report = join(directory, 'report.json');
-  process.stdout.write(`Evaluation report: ${report}\n`);
-  const output = await runCheck(
-    root,
-    'evals',
-    ['-m', 'app.evals.conversation_tool_use', '--report', report],
-    join(directory, 'execution.log'),
-    300_000,
-    { executable: backendPython(root) },
-  );
-  process.stdout.write(output);
-}
-
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
-  if (process.argv.length !== 3 || !['--format', '--lint', '--test', '--evals'].includes(command))
-    throw new Error('Usage: node .agents/validation/backend.mts --format|--lint|--test|--evals');
+  if (process.argv.length !== 3 || !['--format', '--lint', '--test'].includes(command))
+    throw new Error('Usage: node .agents/validation/backend.mts --format|--lint|--test');
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const cache = join(root, '.codex-validation/backend/manual');
   try {
@@ -153,8 +129,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     } else if (command === '--test') {
       await runBackendPytest(root, join(root, '.codex-validation/tests/manual'));
       process.stdout.write('Backend pytest passed.\n');
-    } else if (command === '--evals') {
-      await runEvaluation(root);
     } else {
       const result = await formatBackend(root, cache);
       process.stdout.write(

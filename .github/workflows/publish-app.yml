@@ -68,9 +68,7 @@ jobs:
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
         run: |
-          ai-setup-validate --groups lint contract
-          # Keep paid evals out of `--groups backend`, which runs every configured backend command.
-          node .agents/validation/backend.mts --evals
+          ai-setup-validate --groups lint contract ai-evals
 
       - name: Upload evaluation diagnostics
         if: failure() && steps.evaluation.outcome == 'failure'

@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backendPython, formatBackend, lintBackend, runBackendPytest } from './backend.mts';
+import { formatBackend, lintBackend, runBackendPytest } from './backend.mts';
+import { backendPython } from './shared.mts';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const python = backendPython(repository);
