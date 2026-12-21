@@ -25,7 +25,7 @@ Create `deployment/.env` from [.env.example](../deployment/.env.example); host-s
 | `IMAGE_GENERATION_OPENAI_MODEL` | Optional GPT Image model for image generation; blank disables it. |
 | `IMAGE_GENERATION_STORAGE_ROOT` | Absolute dedicated image storage directory; blank leaves storage unconfigured. |
 | `KOCHWIKI_OPENAI_MODEL` | Model used by the Kochwiki agent. |
-| `KOCHWIKI_MCP_URL` | Streamable HTTP MCP endpoint. The example uses `http://kochwiki-mcp-http/mcp/`. The backend calls a private listener on the AI Service gateway, which forwards to this endpoint. Leave it empty to disable KochWiki MCP. |
+| `KOCHWIKI_MCP_URL` | Streamable HTTP MCP endpoint. The example uses `http://kochwiki-gateway/mcp/`. The backend calls a private listener on the AI Service gateway, which forwards to this endpoint. Leave it empty to disable KochWiki MCP. |
 | `KOCHWIKI_OPENAI_REASONING_EFFORT` | Optional model reasoning effort; blank uses the model default. Support depends on the selected model. |
 | `LIVE_DEMO_OPENAI_MODEL` | Model used by the conversation Live Demo. |
 | `LIVE_DEMO_OPENAI_REASONING_EFFORT` | Optional model reasoning effort; blank uses the model default. Support depends on the selected model. |
