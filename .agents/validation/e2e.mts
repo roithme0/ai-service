@@ -7,11 +7,11 @@ import { runCheck } from './shared.mts';
 const compose = [
   'compose',
   '-f',
-  'deployment/docker-compose-common.yml',
+  'deployments/docker-compose-common.yml',
   '-f',
-  'deployment/docker-compose-local.yml',
+  'deployments/docker-compose-local.yml',
   '-f',
-  'deployment/docker-compose-e2e-isolation.yml',
+  'deployments/docker-compose-e2e-isolation.yml',
 ];
 
 interface E2EContext {
@@ -67,7 +67,7 @@ export async function testE2E(
     cache,
     env,
     run,
-    compose: prebuiltImages ? [...compose, '-f', 'deployment/docker-compose-e2e-prebuilt-images.yml'] : compose,
+    compose: prebuiltImages ? [...compose, '-f', 'deployments/docker-compose-e2e-prebuilt-images.yml'] : compose,
     prebuiltImages,
   };
   try {

@@ -25,7 +25,7 @@ The gateway serves the demos and proxies the API. Angular packages can render ho
 | Conversations | [Session routes](../backend/app/capabilities/conversations/http.py), [background runner](../backend/app/capabilities/conversations/runner.py), and [Kochwiki agent wiring](../backend/app/capabilities/conversations/wiring.py). |
 | Independent capabilities | Routes and provider adapters for [embeddings](../backend/app/capabilities/embeddings/), [speech-to-text](../backend/app/capabilities/transcriptions/), and [image generation](../backend/app/capabilities/image_generation/). |
 | Frontend | [Demo routes](../frontend/src/app/app.routes.ts), the [Chat UI package](../frontend/projects/chat-ui/), and the [image generation package](../frontend/projects/image-generation/). |
-| Deployment | [Compose definitions and gateway routing](../deployment/). See [Operation](operation.md) for deployment and releases. |
+| Deployment | [Compose definitions and gateway routing](../deployments/). See [Operation](operation.md) for deployment and releases. |
 
 ## Follow a flow
 
@@ -35,4 +35,4 @@ A conversation submission goes from the [session controller](../frontend/project
 
 - Backend tests live in [backend/tests/](../backend/tests/). Frontend specs live alongside application and package code.
 - Browser flows live in [frontend/e2e/](../frontend/e2e/). See [E2E prerequisites and commands](development/change-validation.md#end-to-end-browser-tests).
-- Validation and deployment tests live in [.agents/validation/](../.agents/validation/) and [deployment/tests/](../deployment/tests/).
+- Validation and deployment tests live in [.agents/validation/](../.agents/validation/) and [deployments/tests/](../deployments/tests/).

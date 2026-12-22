@@ -14,4 +14,4 @@ The backend sends audio to OpenAI with a 120-second deadline for transcription a
 
 ## Proxy limits
 
-The gateway disables request buffering for this route, allows 60 seconds between incoming reads, and uses 150-second upstream send and read inactivity timeouts. Configure additional proxies to allow the upload size and accommodate these limits. [Gateway configuration](../../deployment/gateway/nginx.conf)
+The gateway disables request buffering for this route, allows 60 seconds between incoming reads, and uses 150-second upstream send and read inactivity timeouts. Configure additional proxies to allow the upload size and accommodate these limits. [Gateway configuration](../../deployments/gateway/nginx.conf)

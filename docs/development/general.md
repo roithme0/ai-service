@@ -42,10 +42,10 @@ For live demos, copy [backend/.env.example](../../backend/.env.example) to `back
 
 ### Container alternative
 
-Start Certificate Gateway locally as a separate Compose project. Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
+Start Certificate Gateway locally as a separate Compose project. Copy [deployments/.env.example](../../deployments/.env.example) to `deployments/.env`. From the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up --build
+docker compose --env-file deployments/.env -f deployments/docker-compose-common.yml -f deployments/docker-compose-local.yml up --build
 ```
 
 Open `https://ai-service.home.arpa:4433` or the AI Service URL configured in Caddy. Rebuild after backend changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
@@ -58,10 +58,10 @@ With the local stack running on Docker Desktop, start Angular from **frontend/**
 npm run start:app -- --host 127.0.0.1
 ```
 
-Set `AI_SERVICE_FRONTEND_DEV_SERVER=1` in `deployment/.env` and recreate the AI Service gateway from the **repository root**:
+Set `AI_SERVICE_FRONTEND_DEV_SERVER=1` in `deployments/.env` and recreate the AI Service gateway from the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up -d --no-deps --force-recreate gateway
+docker compose --env-file deployments/.env -f deployments/docker-compose-common.yml -f deployments/docker-compose-local.yml up -d --no-deps --force-recreate gateway
 ```
 
 Open `https://ai-service.home.arpa:4433` in your local gateway Chrome window. The AI Service gateway forwards the frontend and live-reload WebSocket to Angular on port `4204` and continues to handle `/api`. For a custom hostname, add it to the development `serve` configuration's `allowedHosts` in [frontend/angular.json](../../frontend/angular.json). To switch back to the built frontend, set `AI_SERVICE_FRONTEND_DEV_SERVER=0` and rerun the gateway command.
