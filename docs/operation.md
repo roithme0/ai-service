@@ -36,7 +36,7 @@ The conversation Live Demo runs its greetings MCP server in the backend process.
 
 Transcription uses `OPENAI_API_KEY` and its own optional model setting. Missing credentials or an empty model make transcription unavailable without disabling other capabilities. See the [speech-to-text contract](domains/transcriptions.md) for upload limits, errors, and provider handling.
 
-Image generation requires `OPENAI_API_KEY` and both image settings. It is disabled by default; admission returns `503 image_generation_unavailable` while other capabilities remain available. A configured storage root is initialized even if the provider is disabled; an unsafe or unusable root prevents startup. Host development needs an absolute, dedicated writable host directory. For Compose, set `IMAGE_GENERATION_STORAGE_ROOT=/var/lib/ai-service/image-generation` exactly; paths outside that mount are unsupported. Local Compose uses a named disk-backed volume. Staging and production bind `./backend/image-generation` relative to their Compose file: use separate deployment directories and roots for each environment, create each host folder, and grant the container write permission.
+Image generation requires `OPENAI_API_KEY` and both image settings. It is disabled by default; admission returns `503 image_generation_unavailable` while other capabilities remain available. A configured storage root is initialized even if the provider is disabled; an unsafe or unusable root prevents startup. Host development needs an absolute, dedicated writable host directory. For Compose, set `IMAGE_GENERATION_STORAGE_ROOT=/var/lib/ai-service/image-generation` exactly; paths outside that mount are unsupported. All Compose environments bind `./image-generation` relative to their Compose file: use separate deployment directories and roots for each environment, create each host folder, and grant the container write permission.
 
 Run one backend replica and one worker with exclusive ownership of its disk-backed root. Never overlap instances sharing a root, including different Compose projects or manual processes; Compose cannot enforce that cross-project rule. Files and metadata grow without a quota until restart, and concurrent submissions have no application queue or spending limit. See [image generation](domains/image-generation.md) for retention and request behavior.
 
@@ -63,7 +63,7 @@ Place the generated file as `compose.rollout.yml` at the root of the target envi
 
 - `.env` with the environment's existing settings and secrets
 - `gateway/nginx.conf` and `gateway/configure-mcp-relay.sh` from the same source revision
-- `backend/image-generation/` with the existing data and container write permissions
+- `image-generation/` with the existing data and container write permissions
 
 Use distinct deployment directories for staging and production. Start the matching Certificate Gateway first. From the target host deployment directory, run the commands below with the same `.env` throughout and clear any unintended shell or dotenv overrides of the Compose project name. If validation or any other step fails, resolve it before continuing.
 

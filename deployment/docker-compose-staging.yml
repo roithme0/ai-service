@@ -5,7 +5,7 @@ services:
     image: roithme0/ai-service-backend:alpha
     restart: unless-stopped
     volumes:
-      - ./backend/image-generation:/var/lib/ai-service/image-generation
+      - ./image-generation:/var/lib/ai-service/image-generation
 
   frontend:
     image: roithme0/ai-service-frontend:alpha
