@@ -1,6 +1,8 @@
 services:
   backend:
     scale: 1
+    volumes:
+      - ./backend/image-generation:/var/lib/ai-service/image-generation
     environment:
       KOCHWIKI_MCP_URL: "${KOCHWIKI_MCP_URL:+http://ai-service-private-gateway/mcp/}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
@@ -38,4 +40,3 @@ services:
 networks:
   certificate-gateway:
     external: true
-    name: ${CERTIFICATE_GATEWAY_NETWORK:-certificate-gateway-edge}

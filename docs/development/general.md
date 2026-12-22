@@ -36,16 +36,16 @@ npm ci
 npm run start:app
 ```
 
-Open `http://localhost:4204` to choose a demo. The conversation visual demo uses a scripted backend, and the image generation visual demo uses a predefined image with selectable failure scenarios. Both work without model credentials. Refresh or re-enter a conversation demo to start a new session.
+Open `http://localhost:4200` to choose a demo. The conversation visual demo uses a scripted backend, and the image generation visual demo uses a predefined image with selectable failure scenarios. Both work without model credentials. Refresh or re-enter a conversation demo to start a new session.
 
 For live demos, copy [backend/.env.example](../../backend/.env.example) to `backend/.env`, set the [required provider, model, and storage settings](../operation.md#configuration) for the demo, and restart the backend. The live demos share the unverified `demo:default` identity across browsers. The frontend proxies API requests to port 8004. Interactive API documentation is at `http://localhost:8004/api/docs`.
 
 ### Container alternative
 
-Start Certificate Gateway locally as a separate Compose project. Copy [deployment/.env.example](../../deployment/.env.example) to `deployment/.env`. From the **repository root**:
+Start Certificate Gateway locally as a separate Compose project. Copy [deployments/.env.example](../../deployments/.env.example) to `deployments/.env`. From the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up --build
+docker compose --env-file deployments/.env -f deployments/docker-compose-common.yml -f deployments/docker-compose-local.yml up --build
 ```
 
 Open `https://ai-service.home.arpa:4433` or the AI Service URL configured in Caddy. Rebuild after backend changes. Follow backend logs with the same Compose command prefix and `logs -f backend`.
@@ -58,13 +58,13 @@ With the local stack running on Docker Desktop, start Angular from **frontend/**
 npm run start:app -- --host 127.0.0.1
 ```
 
-Set `AI_SERVICE_FRONTEND_DEV_SERVER=1` in `deployment/.env` and recreate the AI Service gateway from the **repository root**:
+Set `AI_SERVICE_FRONTEND_DEV_SERVER=1` in `deployments/.env` and recreate the AI Service gateway from the **repository root**:
 
 ```powershell
-docker compose --env-file deployment/.env -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml up -d --no-deps --force-recreate gateway
+docker compose --env-file deployments/.env -f deployments/docker-compose-common.yml -f deployments/docker-compose-local.yml up -d --no-deps --force-recreate gateway
 ```
 
-Open `https://ai-service.home.arpa:4433` in your local gateway Chrome window. The AI Service gateway forwards the frontend and live-reload WebSocket to Angular on port `4204` and continues to handle `/api`. For a custom hostname, add it to the development `serve` configuration's `allowedHosts` in [frontend/angular.json](../../frontend/angular.json). To switch back to the built frontend, set `AI_SERVICE_FRONTEND_DEV_SERVER=0` and rerun the gateway command.
+Open `https://ai-service.home.arpa:4433` in your local gateway Chrome window. The AI Service gateway forwards the frontend and live-reload WebSocket to Angular on port `4200` and continues to handle `/api`. For a custom hostname, add it to the development `serve` configuration's `allowedHosts` in [frontend/angular.json](../../frontend/angular.json). To switch back to the built frontend, set `AI_SERVICE_FRONTEND_DEV_SERVER=0` and rerun the gateway command.
 
 ## Frontend scripts
 
@@ -100,7 +100,7 @@ See the [package README](../../frontend/projects/chat-ui/README.md) for componen
 
 From **frontend/**, run `npm run build:chat-ui`, then `node scripts/check-chat-ui-package.mjs`. This verifies built exports, runtime behavior, explicit application identity, and strict consumer declarations without workspace aliases.
 
-For manual layout and interaction checks, use [Conversation Visual Demo](http://localhost:4204/demos/conversation/visual) with the [local servers](#run-locally) running. Check narrow viewports, scrolling, artifact expansion, and keyboard submission in Chrome and Firefox. Refresh to restart the scripted session.
+For manual layout and interaction checks, use [Conversation Visual Demo](http://localhost:4200/demos/conversation/visual) with the [local servers](#run-locally) running. Check narrow viewports, scrolling, artifact expansion, and keyboard submission in Chrome and Firefox. Refresh to restart the scripted session.
 
 ## Develop the image generation package
 

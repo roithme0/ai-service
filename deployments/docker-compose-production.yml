@@ -4,9 +4,11 @@ services:
   backend:
     image: roithme0/ai-service-backend:latest
     restart: unless-stopped
-    volumes:
-      - ./backend/image-generation:/var/lib/ai-service/image-generation
 
   frontend:
     image: roithme0/ai-service-frontend:latest
     restart: unless-stopped
+
+networks:
+  certificate-gateway:
+    name: ${CERTIFICATE_GATEWAY_NETWORK:-certificate-gateway-production}

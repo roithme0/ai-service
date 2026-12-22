@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start:app": "ng serve ai-service-frontend --port 4204",
+    "start:app": "ng serve ai-service-frontend --port 4200",
     "build:app": "ng build ai-service-frontend",
     "watch:app": "ng build ai-service-frontend --watch --configuration development",
     "build:chat-ui": "ng build chat-ui",

@@ -40,15 +40,15 @@ Launch Codex with `ai-setup-validation-hook` on PATH, then review and trust the 
 Container alternative, from the **repository root**:
 
 ```powershell
-docker compose -f deployment/tests/backend/compose.yml up --build --abort-on-container-exit --exit-code-from backend-tests
+docker compose -f deployments/tests/backend/compose.yml up --build --abort-on-container-exit --exit-code-from backend-tests
 ```
 
 For build verification, run `npm run build:app` and `npm run build:chat-ui` from **frontend/**. Test locations are listed in [navigation](../navigation.md#find-related-tests).
 
-With Docker running, run the [gateway regression tests](../../deployment/tests/gateway/test_timeout.py) from the **repository root**:
+With Docker running, run the [gateway regression tests](../../deployments/tests/gateway/test_timeout.py) from the **repository root**:
 
 ```powershell
-docker compose -f deployment/tests/gateway/compose.yml up --abort-on-container-exit --exit-code-from gateway-tests
+docker compose -f deployments/tests/gateway/compose.yml up --abort-on-container-exit --exit-code-from gateway-tests
 ```
 
 ## Component browser tests
@@ -74,7 +74,7 @@ The runner builds and starts an isolated test stack with the build cache. It use
 To run a focused E2E test against the running stack, use `npx playwright test --grep 'scripted conversation'` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
 
 ```powershell
-$env:PLAYWRIGHT_BASE_URL = 'http://localhost:4204'
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:4200'
 npx playwright test --headed
 Remove-Item Env:PLAYWRIGHT_BASE_URL
 ```
