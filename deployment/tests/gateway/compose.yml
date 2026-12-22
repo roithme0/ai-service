@@ -17,8 +17,13 @@ services:
 
   gateway:
     image: nginx:1.25
+    entrypoint: ["/bin/sh", "-c", "sh /etc/nginx/configure-mcp-relay.sh && exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    networks:
+      default:
+        aliases: [ai-service-gateway]
     volumes:
-      - ../../gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../gateway/nginx.conf:/etc/nginx/ai-service-gateway.conf.template:ro
+      - ../../gateway/configure-mcp-relay.sh:/etc/nginx/configure-mcp-relay.sh:ro
     depends_on:
       backend:
         condition: service_healthy

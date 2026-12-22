@@ -1,0 +1,83 @@
+[[phases.format]]
+name = "frontend"
+executable = "node"
+args = [".agents/validation/frontend.mts", "--format"]
+cwd = "."
+
+[[phases.format]]
+name = "backend"
+executable = "node"
+args = [".agents/validation/backend.mts", "--format"]
+cwd = "."
+
+[[phases.lint]]
+name = "frontend"
+executable = "node"
+args = [".agents/validation/frontend.mts", "--lint"]
+cwd = "."
+
+[[phases.lint]]
+name = "backend"
+executable = "node"
+args = [".agents/validation/backend.mts", "--lint"]
+cwd = "."
+
+[[phases.contract]]
+name = "openapi"
+executable = "node"
+args = [".agents/validation/contracts.mts"]
+cwd = "."
+
+[[phases.backend]]
+name = "tooling"
+executable = "node"
+args = ["--test", ".agents/validation/*.test.mts"]
+cwd = "."
+
+[[phases.backend]]
+name = "pytest"
+executable = "node"
+args = [".agents/validation/backend.mts", "--test"]
+cwd = "."
+
+[[phases.frontend]]
+name = "app"
+executable = "node"
+args = ["--run", "test:app"]
+cwd = "frontend"
+
+[[phases.frontend]]
+name = "chat-ui"
+executable = "node"
+args = ["--run", "test:chat-ui"]
+cwd = "frontend"
+
+[[phases.frontend]]
+name = "image-generation"
+executable = "node"
+args = ["--run", "test:image-generation"]
+cwd = "frontend"
+
+[[phases.frontend]]
+name = "chat-ui-browser"
+executable = "node"
+args = ["--run", "test:chat-ui:browser"]
+cwd = "frontend"
+
+[[phases.frontend]]
+name = "image-generation-browser"
+executable = "node"
+args = ["--run", "test:image-generation:browser"]
+cwd = "frontend"
+
+[[phases.e2e]]
+name = "prebuilt"
+executable = "node"
+args = [".agents/validation/e2e.mts", "--prebuilt-images"]
+cwd = "."
+
+[[phases.ai-evals]]
+name = "conversation"
+executable = "node"
+args = [".agents/validation/ai-evals.mts"]
+cwd = "."

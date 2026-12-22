@@ -8,9 +8,11 @@
 | Staging | [docker-compose-staging.yml](../deployment/docker-compose-staging.yml) | `alpha` |
 | Production | [docker-compose-production.yml](../deployment/docker-compose-production.yml) | `latest` |
 
-Keep [docker-compose-common.yml](../deployment/docker-compose-common.yml) and [gateway/nginx.conf](../deployment/gateway/nginx.conf) alongside the environment's Compose file, with `nginx.conf` in the `gateway/` subdirectory.
+Keep [docker-compose-common.yml](../deployment/docker-compose-common.yml) and the [gateway directory](../deployment/gateway/) alongside the environment's Compose file. Pass the common file first and the environment file second using `-f`.
 
-The gateway exposes HTTP on port 8000 by default in every environment. Backend and frontend stay on the Compose network. Set a distinct `GATEWAY_PORT` for each environment running on the same host.
+Start Certificate Gateway separately in every environment for browser-facing HTTPS. Only the AI Service Nginx gateway joins the shared gateway network. Both Caddy and KochWiki reach it as `ai-service-gateway`. The Nginx gateway publishes no host port. Use the same `CERTIFICATE_GATEWAY_NETWORK` across deployments in an environment.
+
+The Nginx gateway uses port 80 on both networks. The shared address serves the frontend and API. When `KOCHWIKI_MCP_URL` is set, the startup script adds the outbound MCP relay on the private address, `ai-service-private-gateway`.
 
 ## Configuration
 
@@ -18,13 +20,12 @@ Create `deployment/.env` from [.env.example](../deployment/.env.example); host-s
 
 | Variable | Purpose |
 | --- | --- |
-| `GATEWAY_PORT` | Published gateway port for Compose. Defaults to 8000. |
 | `OPENAI_API_KEY` | Provider credentials for transcription, embeddings, image generation, Kochwiki, and Live Demo. |
 | `TRANSCRIPTION_OPENAI_MODEL` | Optional transcription model; defaults to `gpt-transcribe`. |
 | `IMAGE_GENERATION_OPENAI_MODEL` | Optional GPT Image model for image generation; blank disables it. |
 | `IMAGE_GENERATION_STORAGE_ROOT` | Absolute dedicated image storage directory; blank leaves storage unconfigured. |
 | `KOCHWIKI_OPENAI_MODEL` | Model used by the Kochwiki agent. |
-| `KOCHWIKI_MCP_URL` | External Streamable HTTP MCP endpoint, including its path. |
+| `KOCHWIKI_MCP_URL` | Streamable HTTP MCP endpoint. The example uses `http://kochwiki-gateway/mcp/`. The backend calls a private listener on the AI Service gateway, which forwards to this endpoint. Leave it empty to disable KochWiki MCP. |
 | `KOCHWIKI_OPENAI_REASONING_EFFORT` | Optional model reasoning effort; blank uses the model default. Support depends on the selected model. |
 | `LIVE_DEMO_OPENAI_MODEL` | Model used by the conversation Live Demo. |
 | `LIVE_DEMO_OPENAI_REASONING_EFFORT` | Optional model reasoning effort; blank uses the model default. Support depends on the selected model. |
@@ -39,25 +40,24 @@ Image generation requires `OPENAI_API_KEY` and both image settings. It is disabl
 
 Run one backend replica and one worker with exclusive ownership of its disk-backed root. Never overlap instances sharing a root, including different Compose projects or manual processes; Compose cannot enforce that cross-project rule. Files and metadata grow without a quota until restart, and concurrent submissions have no application queue or spending limit. See [image generation](domains/image-generation.md) for retention and request behavior.
 
-For a Kochwiki server on the Docker host, the example uses `http://host.docker.internal:8002/mcp/`; ensure that name resolves on your host. Container `localhost` refers to the container itself.
-
-Configure HTTPS at the hosting edge. Account for unverified caller identity assertions when exposing the [conversation API](domains/conversations.md#session-rules) and [image generation API](domains/image-generation.md).
+Account for unverified caller identity assertions when exposing the [conversation API](domains/conversations.md#session-rules) and [image generation API](domains/image-generation.md) through Caddy.
 
 ## Deploy or update
 
 From **deployment/**, for production; substitute the staging filename as needed:
 
 ```powershell
-docker compose --env-file .env -f docker-compose-production.yml pull
-docker compose --env-file .env -f docker-compose-production.yml stop backend
-docker compose --env-file .env -f docker-compose-production.yml ps -a backend
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml pull
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml stop backend
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml ps -a backend
 # Verify the old backend is stopped before continuing.
-docker compose --env-file .env -f docker-compose-production.yml up -d --scale backend=1
-docker compose --env-file .env -f docker-compose-production.yml ps -a
-docker compose --env-file .env -f docker-compose-production.yml logs --tail=100 backend gateway
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml up -d --scale backend=1
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml restart gateway
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml ps -a
+docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml logs --tail=100 backend gateway
 ```
 
-This stop-before-start sequence causes downtime and loses active sessions, image references and idempotency keys. For rollback, set the backend and frontend `image` references in the deployment's Compose file to the recorded version tags or digests, then repeat the pull, stop, verify and start sequence. Do not start a replacement until every old process using its storage root has stopped.
+This stop-before-start sequence causes downtime and loses active sessions, image references and idempotency keys. Restarting the AI service's Nginx gateway refreshes its cached upstream addresses after a container replacement. For rollback, set the backend and frontend `image` references in the deployment's Compose file to the recorded version tags or digests, then repeat the sequence. Do not start a replacement until every old process using its storage root has stopped.
 
 Check the visual demo through the gateway by submitting messages and observing text, artifacts, and the intentional scripted failure. Test Kochwiki through a configured consumer if enabled. Container startup alone does not verify model or MCP connectivity.
 

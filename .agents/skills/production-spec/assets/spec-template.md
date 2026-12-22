@@ -2,23 +2,21 @@
 
 ## Outcome and scope
 
-<State what should change, why it matters, and where the change applies. Name affected entry points, behavior that must be preserved, and exclusions when they clarify the scope.>
+<State the outcome, why it matters, and which entry points it affects. Include exclusions that clarify scope.>
 
 ## Acceptance criteria
 
-<Give each independently assessable outcome a stable ID. State the condition, any relevant action or input, and the observable result. Include failure, recovery, and boundary behavior when it matters to acceptance.>
-
-Example
+<Give each independently assessable outcome a stable ID. Cover material failure, recovery, compatibility, state changes, and side effects.>
 
 - **AC-1** Given <starting condition>, when <action or input>, <observable result>.
 
 ## Contracts and constraints
 
-<Describe changed contracts, relevant existing contracts, and constraints Production Delivery must satisfy. Link to existing requirements where useful. Omit when the acceptance criteria cover these details.>
+<Describe any additional contracts and constraints. Omit this section when the acceptance criteria and compatibility section suffice.>
 
 ## Compatibility
 
-<State what must keep working and under what conditions. Reference the acceptance criterion for each independently assessable compatibility outcome. If none apply, write "No compatibility requirements for this change.">
+<State what must keep working and under which conditions. Reference the criterion ID for each independently assessable compatibility outcome. If none apply, write "No compatibility requirements for this change.">
 
 ## Risks
 

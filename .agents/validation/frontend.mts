@@ -4,60 +4,23 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   changedFiles,
-  fingerprint as contentFingerprint,
-  git,
+  finishLintChecks,
   runCheck,
   sourcePath,
   writeFormatting,
   type FormatResult,
   type PendingFormatting,
-  type ValidationPolicy,
-  type ValidationProfile,
 } from './shared.mts';
-
-const changeInputs = ['frontend/', '.codex/', '.agents/validation/'];
 
 export const frontendRequire = createRequire(
   new URL('../../frontend/package.json', import.meta.url),
 );
 
-const policy: ValidationPolicy = {
-  label: 'Frontend',
-  formatter: 'Prettier',
-  success: 'Selected frontend checks passed.',
-  retry: 'node .agents/validation/run.mts',
-};
-
-export function fingerprint(root: string): Promise<string> {
-  return contentFingerprint(
-    root,
-    [...changeInputs, '.editorconfig'],
-    ['frontend/node_modules/.package-lock.json'],
-  );
-}
-
-export function frontendProfile(
-  root: string,
-): ValidationProfile {
-  return {
-    scope: 'frontend',
-    policy,
-    dependencies: (cache) => ({
-      fingerprint: () => fingerprint(root),
-      hasChanges: () =>
-        git(root, ['status', '--porcelain', '-z', '--', ...changeInputs]).length > 0,
-      format: () => formatFrontend(root),
-      lint: () => lintFrontend(root, cache),
-      test: () => Promise.resolve(),
-    }),
-  };
-}
-
 export async function lintFrontend(root: string, cache: string, fix = false): Promise<void> {
   await mkdir(cache, { recursive: true });
   const frontend = join(root, 'frontend');
   const fixArgs = fix ? ['--fix'] : [];
-  const results = await Promise.allSettled([
+  await finishLintChecks([
     runCheck(
       frontend,
       'Frontend ESLint',
@@ -85,12 +48,6 @@ export async function lintFrontend(root: string, cache: string, fix = false): Pr
       120_000,
     ),
   ]);
-  const failures = results.flatMap((result) => {
-    if (result.status === 'fulfilled') return [];
-    const error: unknown = result.reason;
-    return [error instanceof Error ? error.message : String(error)];
-  });
-  if (failures.length) throw new Error(failures.join('\n\n'));
 }
 
 async function prepareFormatting(

@@ -1,10 +1,10 @@
-name: Build and publish app and chat UI
+name: Build and publish app and UI packages
 
 on:
   pull_request:
   push:
     tags:
-      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - "v[0-9]*.[0-9]*.[0-9]*"
 
 permissions:
   contents: read
@@ -19,33 +19,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
+
+      - name: Set up backend
+        uses: ./.github/actions/setup-backend
+
+      - name: Install validation runner
+        uses: ./.github/actions/install-validation-runner
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-
-      - name: Install backend dependencies
-        working-directory: backend
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install -e ".[test,dev]"
-
-      - name: Install frontend dependencies
-        run: npm ci
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Validate default groups
         working-directory: .
-        run: node .agents/validation/run.mts --no-format
+        run: ai-setup-validate --groups lint contract backend:tooling backend:pytest frontend
 
       - name: Upload browser component diagnostics
         if: failure()
@@ -62,31 +52,27 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
+
+      - name: Set up backend
+        uses: ./.github/actions/setup-backend
+
+      - name: Install validation runner
+        uses: ./.github/actions/install-validation-runner
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - name: Install backend dependencies
-        working-directory: backend
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install -e ".[test,dev]"
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
+
       - name: Run conversation evaluation
         id: evaluation
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
-        run: node .agents/validation/run.mts --no-format --group evals
+        run: |
+          ai-setup-validate --groups lint contract ai-evals
+
       - name: Upload evaluation diagnostics
         if: failure() && steps.evaluation.outcome == 'failure'
         uses: actions/upload-artifact@v7
@@ -96,27 +82,12 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  build-app:
-    needs: [validate]
+  release-metadata:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - name: backend
-            image: roithme0/ai-service-backend
-            context: ./backend
-            dockerfile: ./backend/Dockerfile
-            build_args: ''
-          - name: frontend
-            image: roithme0/ai-service-frontend
-            context: ./frontend
-            dockerfile: ./frontend/Dockerfile
-            build_args: ''
-
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      channel: ${{ steps.release.outputs.channel }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-
       - name: Validate release tag
         if: github.event_name == 'push'
         id: release
@@ -133,6 +104,27 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${match[1]}\nchannel=${channel}\n`);
           NODE
 
+  build-app:
+    needs: [validate, release-metadata]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            image: roithme0/ai-service-backend
+            context: ./backend
+            dockerfile: ./backend/Dockerfile
+            build_args: ""
+          - name: frontend
+            image: roithme0/ai-service-frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+            build_args: ""
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -145,8 +137,8 @@ jobs:
             latest=false
           tags: |
             type=ref,event=pr
-            type=raw,value=${{ steps.release.outputs.version }},enable=${{ github.event_name == 'push' }}
-            type=raw,value=${{ steps.release.outputs.channel }},enable=${{ github.event_name == 'push' }}
+            type=raw,value=${{ needs.release-metadata.outputs.version }},enable=${{ github.event_name == 'push' }}
+            type=raw,value=${{ needs.release-metadata.outputs.channel }},enable=${{ github.event_name == 'push' }}
 
       - name: Build and export image
         uses: docker/build-push-action@v7
@@ -180,16 +172,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+      - name: Set up Python for validation
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install validation runner
+        uses: ./.github/actions/install-validation-runner
+        with:
+          token: ${{ secrets.VALIDATION_RUNNER_TOKEN }}
 
       - name: Install Playwright Chromium
         working-directory: frontend
@@ -219,13 +213,13 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LIVE_DEMO_OPENAI_MODEL: ${{ vars.LIVE_DEMO_OPENAI_MODEL || 'gpt-6-luna' }}
           LIVE_DEMO_OPENAI_REASONING_EFFORT: ${{ vars.LIVE_DEMO_OPENAI_REASONING_EFFORT || 'medium' }}
-        run: node .agents/validation/test.mts --group e2e --prebuilt-images
+        run: ai-setup-validate --groups e2e:prebuilt
 
       - name: Collect container logs
         if: failure()
         run: |
           mkdir -p .codex-validation/e2e/manual
-          docker compose -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e.override.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
+          docker compose -f deployment/docker-compose-common.yml -f deployment/docker-compose-local.yml -f deployment/docker-compose-e2e-isolation.yml -f deployment/docker-compose-e2e-prebuilt-images.yml logs --no-color > .codex-validation/e2e/manual/containers.log 2>&1
 
       - name: Upload end-to-end diagnostics
         if: failure()
@@ -240,7 +234,7 @@ jobs:
           retention-days: 7
 
   publish-app:
-    needs: [build-app, build-chat-ui, e2e, evals]
+    needs: [build-app, release-metadata, e2e, evals]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     strategy:
@@ -252,8 +246,8 @@ jobs:
             image: roithme0/ai-service-frontend
     env:
       APP_IMAGE: ${{ matrix.image }}
-      RELEASE_VERSION: ${{ needs.build-chat-ui.outputs.version }}
-      RELEASE_CHANNEL: ${{ needs.build-chat-ui.outputs.channel }}
+      RELEASE_VERSION: ${{ needs.release-metadata.outputs.version }}
+      RELEASE_CHANNEL: ${{ needs.release-metadata.outputs.channel }}
     steps:
       - name: Download built image
         uses: actions/download-artifact@v8
@@ -282,9 +276,6 @@ jobs:
   build-chat-ui:
     needs: e2e
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.release.outputs.version }}
-      channel: ${{ steps.release.outputs.channel }}
     defaults:
       run:
         working-directory: frontend
@@ -292,31 +283,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Validate release tag
-        if: github.event_name == 'push'
-        id: release
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync } from 'node:fs';
-          const match = /^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(-alpha(?:\.(?:0|[1-9]\d*))?)?)$/.exec(process.env.RELEASE_TAG ?? '');
-          if (!match) {
-            throw new Error('Expected v1.2.0, v1.2.0-alpha, or v1.2.0-alpha.123 (no leading zeros).');
-          }
-          const channel = match[2] ? 'alpha' : 'latest';
-          appendFileSync(process.env.GITHUB_OUTPUT, `version=${match[1]}\nchannel=${channel}\n`);
-          NODE
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
 
       - name: Build library
         run: npm run build:chat-ui
@@ -329,12 +297,12 @@ jobs:
           if-no-files-found: error
 
   publish-chat-ui:
-    needs: [build-app, build-chat-ui, e2e, evals]
+    needs: [build-app, build-chat-ui, release-metadata, e2e, evals]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     env:
-      CHAT_UI_VERSION: ${{ needs.build-chat-ui.outputs.version }}
-      CHAT_UI_CHANNEL: ${{ needs.build-chat-ui.outputs.channel }}
+      CHAT_UI_VERSION: ${{ needs.release-metadata.outputs.version }}
+      CHAT_UI_CHANNEL: ${{ needs.release-metadata.outputs.channel }}
     permissions:
       contents: read
       packages: write
@@ -345,9 +313,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: "24"
           registry-url: https://npm.pkg.github.com
-          scope: '@roithme0'
+          scope: "@roithme0"
 
       - name: Download built library
         uses: actions/download-artifact@v8
@@ -360,5 +328,63 @@ jobs:
 
       - name: Publish library
         run: npm publish ./dist/chat-ui --tag "$CHAT_UI_CHANNEL"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-image-generation:
+    needs: e2e
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up frontend
+        uses: ./.github/actions/setup-frontend
+
+      - name: Build library
+        run: npm run build:image-generation
+
+      - name: Upload built library
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-generation-package
+          path: frontend/dist/image-generation/
+          if-no-files-found: error
+
+  publish-image-generation:
+    needs: [build-app, build-image-generation, release-metadata, e2e, evals]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ needs.release-metadata.outputs.version }}
+      RELEASE_CHANNEL: ${{ needs.release-metadata.outputs.channel }}
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          registry-url: https://npm.pkg.github.com
+          scope: "@roithme0"
+
+      - name: Download built library
+        uses: actions/download-artifact@v8
+        with:
+          name: image-generation-package
+          path: frontend/dist/image-generation/
+
+      - name: Set published package version
+        run: npm version "$RELEASE_VERSION" --prefix dist/image-generation --no-git-tag-version --allow-same-version
+
+      - name: Publish library
+        run: npm publish ./dist/image-generation --tag "$RELEASE_CHANNEL"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

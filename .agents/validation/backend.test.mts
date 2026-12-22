@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backendFingerprint, backendPython, formatBackend, lintBackend, runBackendPytest } from './backend.mts';
+import { formatBackend, lintBackend, runBackendPytest } from './backend.mts';
+import { backendPython } from './shared.mts';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const python = backendPython(repository);
@@ -178,27 +179,6 @@ void test('missing Python reports a formatting failure without changing files', 
     /Backend Black formatting failed/,
   );
   assert.equal(await readFile(join(root, 'backend/new.py'), 'utf8'), 'value=  2\n');
-});
-
-void test('backend fingerprints track shared tooling and environment metadata while ignoring test output', async () => {
-  const root = await fixture();
-  const before = await backendFingerprint(root);
-  await mkdir(join(root, '.codex-validation/backend/manual'), { recursive: true });
-  await writeFile(join(root, '.codex-validation/backend/manual/log'), 'output');
-  await mkdir(join(root, 'backend/tests/.pytest_cache_old'), { recursive: true });
-  await writeFile(join(root, 'backend/tests/.pytest_cache_old/log'), 'output');
-  assert.equal(await backendFingerprint(root), before);
-  await mkdir(join(root, '.agents/validation'), { recursive: true });
-  await writeFile(join(root, '.agents/validation/shared.mts'), 'export {};');
-  const tooling = await backendFingerprint(root);
-  assert.notEqual(tooling, before);
-  const metadata =
-    process.platform === 'win32'
-      ? 'backend/.venv/Lib/site-packages/black.dist-info'
-      : 'backend/.venv/lib/python3.13/site-packages/black.dist-info';
-  await mkdir(join(root, metadata), { recursive: true });
-  await writeFile(join(root, metadata, 'METADATA'), 'Version: changed');
-  assert.notEqual(await backendFingerprint(root), tooling);
 });
 
 void test('directory links cannot redirect formatting outside the backend', async () => {

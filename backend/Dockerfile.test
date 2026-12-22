@@ -5,6 +5,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
 COPY tests ./tests
-RUN pip install --no-cache-dir ".[test]"
+COPY requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements-dev.txt
 
-CMD ["pytest"]
+CMD ["python", "-m", "pytest"]

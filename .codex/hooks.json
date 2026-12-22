@@ -5,9 +5,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node C:/Code/ai-service/.codex/validate.mts --start",
+            "command": "ai-setup-validation-hook",
+            "commandWindows": "ai-setup-validation-hook",
             "timeout": 30,
-            "statusMessage": "Recording frontend and backend content before this turn"
+            "statusMessage": "Recording worktree content before this turn"
           }
         ]
       }
@@ -17,9 +18,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node C:/Code/ai-service/.codex/validate.mts --stop",
+            "command": "ai-setup-validation-hook --groups format lint contract backend frontend",
+            "commandWindows": "ai-setup-validation-hook --groups format lint contract backend frontend",
             "timeout": 2400,
-            "statusMessage": "Formatting and validating changed code with app and tooling tests"
+            "statusMessage": "Formatting changed files and running lint, API contract, tooling, and app checks"
           }
         ]
       }

@@ -8,4 +8,4 @@
 - Acceptance criteria: <Acceptance criterion IDs>
 - Test cases: <Test case IDs or `None`>
 - Dependencies: <Milestone IDs or other sequencing dependencies, or `None`>
-- Tests changed by Production Delivery: `Pending handoff`
+- Tests added, changed, or removed by Production Delivery: `Pending handoff`

@@ -1,7 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+
+export function backendPython(root: string): string {
+  return join(
+    root,
+    'backend/.venv',
+    process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
+  );
+}
 
 export interface FormatResult {
   checked: string[];
@@ -15,40 +22,6 @@ export interface PendingFormatting {
   formatted: string;
 }
 
-export interface ValidationDependencies {
-  reuseSuccess?: boolean;
-  fingerprint: () => Promise<string>;
-  hasChanges: () => boolean;
-  format: () => Promise<FormatResult>;
-  lint?: () => Promise<void>;
-  test: () => Promise<void>;
-}
-
-export interface ValidationFeedback {
-  message?: string;
-  failed?: boolean;
-}
-
-export interface ValidationRequest {
-  sessionId: string;
-  start: boolean;
-  continued: boolean;
-  force?: boolean;
-}
-
-export interface ValidationPolicy {
-  label: string;
-  formatter: string;
-  success: string;
-  retry: string;
-}
-
-export interface ValidationProfile {
-  scope: string;
-  policy: ValidationPolicy;
-  dependencies: (cache: string) => ValidationDependencies;
-}
-
 export function git(root: string, args: string[]): string[] {
   return execFileSync('git', args, {
     cwd: root,
@@ -57,36 +30,6 @@ export function git(root: string, args: string[]): string[] {
   })
     .split('\0')
     .filter(Boolean);
-}
-
-export async function fingerprint(
-  root: string,
-  inputs: string[],
-  extraPaths: string[] = [],
-): Promise<string> {
-  const paths = git(root, [
-    'ls-files',
-    '--cached',
-    '--others',
-    '--exclude-standard',
-    '-z',
-    '--',
-    ...inputs,
-  ]);
-  paths.push(...extraPaths);
-  const hash = createHash('sha256').update(process.version);
-  for (const name of [...new Set(paths)].sort()) {
-    hash.update(name).update('\0');
-    try {
-      const content = await readFile(join(root, name));
-      hash.update(String(content.length)).update('\0').update(content);
-    } catch (error: unknown) {
-      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-      hash.update('missing');
-    }
-    hash.update('\0');
-  }
-  return hash.digest('hex');
 }
 
 export function changedFiles(root: string, scope: string): string[] {
@@ -137,9 +80,15 @@ export async function runCheck(
   args: string[],
   logPath: string,
   timeout: number,
-  executable: string = process.execPath,
-  input?: string,
-  env?: NodeJS.ProcessEnv,
+  {
+    executable = process.execPath,
+    input,
+    env,
+  }: {
+    executable?: string;
+    input?: string;
+    env?: NodeJS.ProcessEnv;
+  } = {},
 ): Promise<string> {
   const result = spawnSync(executable, args, {
     cwd,
@@ -156,4 +105,14 @@ export async function runCheck(
     throw new Error(`${label} failed. Full report: ${logPath}\n${output.slice(-16_000)}`);
   }
   return result.stdout;
+}
+
+export async function finishLintChecks(checks: readonly Promise<unknown>[]): Promise<void> {
+  const results = await Promise.allSettled(checks);
+  const failures = results.flatMap((result) => {
+    if (result.status === 'fulfilled') return [];
+    const error: unknown = result.reason;
+    return [error instanceof Error ? error.message : String(error)];
+  });
+  if (failures.length) throw new Error(failures.join('\n\n'));
 }

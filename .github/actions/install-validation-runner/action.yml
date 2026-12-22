@@ -1,0 +1,43 @@
+name: Install validation runner
+description: Install the pinned private validation runner
+inputs:
+  token:
+    description: Read-only token for roithme0/validation-runner
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Read validation runner revision
+      id: revision
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        python - <<'PY'
+        import os
+        import pathlib
+        import re
+
+        requirement = pathlib.Path('requirements-validation.txt').read_text().strip()
+        match = re.fullmatch(
+            r'ai-setup-validation @ git\+https://github\.com/roithme0/validation-runner\.git@([0-9a-f]{40})#subdirectory=scripts/validation',
+            requirement,
+        )
+        if not match:
+            raise SystemExit('Expected one validation runner requirement pinned to a full commit SHA')
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print(f'ref={match.group(1)}', file=output)
+        PY
+
+    - name: Check out validation runner
+      uses: actions/checkout@v6
+      with:
+        repository: roithme0/validation-runner
+        ref: ${{ steps.revision.outputs.ref }}
+        token: ${{ inputs.token }}
+        path: .validation-runner
+        persist-credentials: false
+
+    - name: Install validation runner
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: python -m pip install ./.validation-runner/scripts/validation

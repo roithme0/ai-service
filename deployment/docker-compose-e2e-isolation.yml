@@ -1,0 +1,19 @@
+name: ai-service-e2e
+
+services:
+  backend:
+    environment:
+      KOCHWIKI_MCP_URL: ""
+
+  gateway:
+    environment:
+      KOCHWIKI_MCP_URL: ""
+    networks: !override
+      default:
+        aliases:
+          - ai-service-gateway
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8000}:80"
+
+networks:
+  certificate-gateway: !reset null

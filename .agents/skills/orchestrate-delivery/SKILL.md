@@ -7,7 +7,7 @@ description: Coordinate spec preparation, production delivery, and test delivery
 
 ## Sub-agent assignments
 
-Launch each agent by ID with the newest available model in its listed family. Assign the corresponding skill.
+Launch agents by role ID with the newest available model in the listed family. Include the corresponding skill in the assignment.
 
 | Role | Agent ID | Model family | Skill |
 | --- | --- | --- | --- |
@@ -21,35 +21,36 @@ Launch each agent by ID with the newest available model in its listed family. As
 
 ## Prepare the specs and milestones
 
-- Assign Production Spec. Resolve material decisions within the authorized scope and escalate other material decisions to the user. Approve the production spec before assigning Test Spec.
-- Give Test Spec the approved production spec and scope. Resolve behavior questions against the production spec before accepting the test cases.
-- With both specs ready, write the plan in `plans/` using the [milestone plan template](assets/milestone-plan-template.md). List milestones in delivery order. Reference criteria and cases by ID only. Use one milestone if the whole slice can be handed off together.
-- Before delivery, check that every in-scope criterion has a test case or documented coverage gap and every case has a milestone.
+- Follow the [temporary artifact rules](../../references/temporary-artifacts.md) for the specs and plan.
+- Assign Production Spec. Resolve material decisions within delegated authority and take the rest to the user. Approve the production spec before giving it and the scope to Test Spec. Resolve any behavior questions before accepting the test spec.
+- Create the plan using the [milestone plan template](assets/milestone-plan-template.md). List milestones in delivery order and reference criteria and cases by ID. Use one milestone if the whole change can be handed off together.
+- Before delivery, check that each in-scope criterion has a test case or documented gap and each case is assigned to a milestone.
 
 ## Deliver and review production
 
-- Give Production Delivery one milestone at a time, with the approved production spec and plan. Then give Production Review the spec, milestone, and handoff to review the production changes.
-- After every Production Delivery handoff, including later corrections, update the milestone's changed-test list in the plan. Keep the tests reported across all its handoffs. Record `None` if the list is empty.
+- Give Production Delivery the approved spec, plan, and one milestone at a time. Give Production Review the same inputs and the implementation handoff.
+- After each production handoff, merge any reported test changes into that milestone's changed-test list in the plan. Keep entries from earlier handoffs, including when a correction reports no additional changes. Record `None` when the list is empty.
 - Send findings to Production Delivery and have Production Review recheck the fixes. Advance only after the milestone passes.
 
 ## Deliver and review tests
 
-- Once all production milestones pass review, give Test Delivery one milestone at a time in plan order. Include the test spec, assigned case IDs, relevant production changes, and changed-test lists from the relevant plan entries.
-- Give Test Review the test spec, case IDs, and Test Delivery handoff. Send findings to Test Delivery and have Test Review recheck the fixes. Advance only after the milestone passes.
-- Route production defects through Production Delivery and Production Review. Give Test Delivery the updated plan entry before rechecking affected tests.
+- After all production milestones pass review, assign test work one milestone at a time in plan order. Give Test Delivery the test spec, case IDs, reviewed production changes, and relevant plan entries with their changed-test lists. Include milestones with changed tests even if they have no assigned cases.
+- Give Test Review the same scope and the Test Delivery handoff. Send findings to Test Delivery and have Test Review recheck the fixes. Advance only after the milestone passes.
+- Route production defects through Production Delivery and Production Review. Give Test Delivery the reviewed changes and updated plan entries before rechecking affected cases.
 
 ## Handle spec revisions
 
-- Resolve changes to approved behavior with the same authority as the original decision. Ask Production Spec to revise the affected requirements. Approve the revision before assigning Test Spec to update affected cases.
-- Reconcile milestone references and dependencies with the revised specs. Reopen affected milestones for delivery and review in production-first order. Keep unaffected approvals.
+- For changes to approved behavior, use the same decision authority as before and have Production Spec update the requirements. Approve the revision before assigning Test Spec to update affected cases.
+- For corrections limited to test cases or coverage, have Test Spec revise the test spec against the approved production spec. Review and accept the revision before resuming the affected cases.
+- Synchronize the plan with revised specs. Reopen affected delivery and review steps in production-first order and keep unaffected approvals.
 
 ## Validate the combined changes
 
-- Once all production and test reviews pass, run the smallest set of existing checks that covers the affected areas together on the final implementation and tests.
-- Route failures caused by the slice through the relevant delivery and review steps above. Rerun affected checks and report blockers.
+- Once all reviews pass, run focused checks on the combined implementation and tests. Include any checks required by repository guidance.
+- Route failures caused by the change through the relevant delivery and review steps. Rerun affected checks after fixes.
 
 ## Update documentation and close
 
-- After final validation passes, give Documentation the approved production spec, final implementation, and tests. Documentation owns all maintained doc changes and reports updates and checks, or confirms none were needed.
-- Resolve or explicitly accept each remaining coverage gap within the authorized scope. Escalate other gap decisions to the user.
-- After the Documentation handoff, report the outcome, final checks, documentation results, reasons for accepting any coverage gaps, and remaining risks.
+- After validation passes, give Documentation the approved production spec, final implementation, and tests. Ask for the documentation changes and checks or confirmation that no update was needed.
+- Resolve remaining coverage gaps or accept them within delegated authority. Take other gap decisions to the user.
+- Report the outcome, final checks, documentation results, accepted gap rationale, and remaining risks or blockers.
