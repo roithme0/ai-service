@@ -74,7 +74,7 @@ The runner builds and starts an isolated test stack with the build cache. It use
 To run a focused E2E test against the running stack, use `npx playwright test --grep 'scripted conversation'` from **frontend/**. The default target is `http://localhost:8000`. Set `PLAYWRIGHT_BASE_URL` for another server and add `--headed` to watch the browser.
 
 ```powershell
-$env:PLAYWRIGHT_BASE_URL = 'http://localhost:4204'
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:4200'
 npx playwright test --headed
 Remove-Item Env:PLAYWRIGHT_BASE_URL
 ```
