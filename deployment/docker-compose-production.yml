@@ -10,3 +10,7 @@ services:
   frontend:
     image: roithme0/ai-service-frontend:latest
     restart: unless-stopped
+
+networks:
+  certificate-gateway:
+    name: ${CERTIFICATE_GATEWAY_NETWORK:-certificate-gateway-production}

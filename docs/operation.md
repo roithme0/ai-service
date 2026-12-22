@@ -2,15 +2,15 @@
 
 ## Deployment layout
 
-| Environment | Compose file | Image channel |
-| --- | --- | --- |
-| Local | [docker-compose-local.yml](../deployment/docker-compose-local.yml) | Built from source |
-| Staging | [docker-compose-staging.yml](../deployment/docker-compose-staging.yml) | `alpha` |
-| Production | [docker-compose-production.yml](../deployment/docker-compose-production.yml) | `latest` |
+| Environment | Compose overlay | Image channel | Shared network default |
+| --- | --- | --- | --- |
+| Local | [docker-compose-local.yml](../deployment/docker-compose-local.yml) | Built from source | `certificate-gateway-local` |
+| Staging | [docker-compose-staging.yml](../deployment/docker-compose-staging.yml) | `alpha` | `certificate-gateway-staging` |
+| Production | [docker-compose-production.yml](../deployment/docker-compose-production.yml) | `latest` | `certificate-gateway-production` |
 
-Keep [docker-compose-common.yml](../deployment/docker-compose-common.yml) and the [gateway directory](../deployment/gateway/) alongside the environment's Compose file. Pass the common file first and the environment file second using `-f`.
+For local development, pass [docker-compose-common.yml](../deployment/docker-compose-common.yml) first and the local overlay second with `-f`. Staging and production hosts each use a single generated `compose.rollout.yml`.
 
-Start Certificate Gateway separately in every environment for browser-facing HTTPS. Only the AI Service Nginx gateway joins the shared gateway network. Both Caddy and KochWiki reach it as `ai-service-gateway`. The Nginx gateway publishes no host port. Use the same `CERTIFICATE_GATEWAY_NETWORK` across deployments in an environment.
+Start the matching Certificate Gateway environment before AI Service on the same Docker engine. Certificate Gateway creates the shared network and serves browser-facing HTTPS. Only the AI Service Nginx gateway joins the shared gateway network. Both Caddy and KochWiki reach it as `ai-service-gateway`. The Nginx gateway publishes no host port. If you set `CERTIFICATE_GATEWAY_NETWORK`, use the same value in Certificate Gateway and its consumers in that environment.
 
 The Nginx gateway uses port 80 on both networks. The shared address serves the frontend and API. When `KOCHWIKI_MCP_URL` is set, the startup script adds the outbound MCP relay on the private address, `ai-service-private-gateway`.
 
@@ -44,17 +44,39 @@ Account for unverified caller identity assertions when exposing the [conversatio
 
 ## Deploy or update
 
-From **deployment/**, for production; substitute the staging filename as needed:
+### Generate the Compose file
 
-```powershell
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml pull
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml stop backend
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml ps -a backend
+From the source checkout's **deployment/** directory, use a Compose version supporting all three `config` flags below. Run in a shell and source directory dotenv environment free of unintended `COMPOSE_PROJECT_NAME` overrides. Choose one command per target environment and transfer its output only after it succeeds.
+
+```sh
+# Staging
+docker compose -f docker-compose-common.yml -f docker-compose-staging.yml config --no-interpolate --no-path-resolution --no-env-resolution > compose.staging.rollout.yml
+# Production
+docker compose -f docker-compose-common.yml -f docker-compose-production.yml config --no-interpolate --no-path-resolution --no-env-resolution > compose.production.rollout.yml
+```
+
+The generated files preserve host variable references, Compose dollar escapes, and relative paths. Staging uses project `ai-service-staging` and the `alpha` images. Production uses project `ai-service-production` and the `latest` images. To verify the render, compare `config --format json` for the two source layers and the generated file from the same directory with identical dummy env values.
+
+### Apply the rollout on the host
+
+Place the generated file as `compose.rollout.yml` at the root of the target environment's existing deployment directory. Keep these paths under that same directory.
+
+- `.env` with the environment's existing settings and secrets
+- `gateway/nginx.conf` and `gateway/configure-mcp-relay.sh` from the same source revision
+- `backend/image-generation/` with the existing data and container write permissions
+
+Use distinct deployment directories for staging and production. Start the matching Certificate Gateway first. From the target host deployment directory, run the commands below with the same `.env` throughout and clear any unintended shell or dotenv overrides of the Compose project name. If validation or any other step fails, resolve it before continuing.
+
+```sh
+docker compose --env-file .env -f compose.rollout.yml config --quiet
+docker compose --env-file .env -f compose.rollout.yml pull
+docker compose --env-file .env -f compose.rollout.yml stop backend
+docker compose --env-file .env -f compose.rollout.yml ps -a backend
 # Verify the old backend is stopped before continuing.
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml up -d --scale backend=1
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml restart gateway
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml ps -a
-docker compose --env-file .env -f docker-compose-common.yml -f docker-compose-production.yml logs --tail=100 backend gateway
+docker compose --env-file .env -f compose.rollout.yml up -d --scale backend=1
+docker compose --env-file .env -f compose.rollout.yml restart gateway
+docker compose --env-file .env -f compose.rollout.yml ps -a
+docker compose --env-file .env -f compose.rollout.yml logs --tail=100 backend gateway
 ```
 
 This stop-before-start sequence causes downtime and loses active sessions, image references and idempotency keys. Restarting the AI service's Nginx gateway refreshes its cached upstream addresses after a container replacement. For rollback, set the backend and frontend `image` references in the deployment's Compose file to the recorded version tags or digests, then repeat the sequence. Do not start a replacement until every old process using its storage root has stopped.

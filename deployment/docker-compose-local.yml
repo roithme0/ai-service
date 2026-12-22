@@ -17,3 +17,7 @@ services:
 
 volumes:
   image-generation:
+
+networks:
+  certificate-gateway:
+    name: ${CERTIFICATE_GATEWAY_NETWORK:-certificate-gateway-local}
