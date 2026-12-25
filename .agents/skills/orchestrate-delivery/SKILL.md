@@ -1,9 +1,16 @@
 ---
 name: orchestrate-delivery
-description: Coordinate spec preparation, production delivery, and test delivery through sequential milestone reviews. Use only when the user explicitly requests orchestrate-delivery or the spec-driven delivery workflow.
+description: Coordinate spec-driven delivery through milestone reviews, combined validation, and closeout. Use only when the user explicitly requests orchestrate-delivery or the spec-driven delivery workflow.
 ---
 
 # Orchestrate Delivery
+
+## Prepare the feature branch
+
+- Check the current branch before assigning work. Use the [branch conventions](../../references/branch-conventions.md) to identify base branches and name new feature branches. 
+- If already on a feature branch, continue on it.
+- On a base branch, run `git pull --ff-only` from its upstream. After a successful pull, create and switch to a feature branch for the requested change.
+- Proceed only once on a feature branch. If HEAD is detached, the pull fails, or the branch cannot be created and checked out, report the blocker before implementation.
 
 ## Sub-agent assignments
 
@@ -17,6 +24,7 @@ Launch agents by role ID with the newest available model in the listed family. I
 | Production Review | `production_review` | Sol | [production-review](../production-review/SKILL.md) |
 | Test Delivery | `test_delivery` | Terra | [test-delivery](../test-delivery/SKILL.md) |
 | Test Review | `test_review` | Sol | [test-review](../test-review/SKILL.md) |
+| Security Review | `security_review` | Sol | [security-review](../security-review/SKILL.md) |
 | Documentation | `documentation` | Sol | [docs](../docs/SKILL.md) |
 
 ## Prepare the specs and milestones
@@ -49,8 +57,15 @@ Launch agents by role ID with the newest available model in the listed family. I
 - Once all reviews pass, run focused checks on the combined implementation and tests. Include any checks required by repository guidance.
 - Route failures caused by the change through the relevant delivery and review steps. Rerun affected checks after fixes.
 
-## Update documentation and close
+## Review security
 
-- After validation passes, give Documentation the approved production spec, final implementation, and tests. Ask for the documentation changes and checks or confirmation that no update was needed.
-- Resolve remaining coverage gaps or accept them within delegated authority. Take other gap decisions to the user.
-- Report the outcome, final checks, documentation results, accepted gap rationale, and remaining risks or blockers.
+- After validation passes, give Security Review the full delivery diff against the base branch, the approved production spec, and validation results. Security findings are advisory and do not trigger implementation changes or block delivery.
+
+## Update documentation
+
+- After Security Review finishes, give Documentation the approved production spec, final implementation, and tests. Ask for the documentation changes and checks or confirmation that no update was needed.
+
+## Close delivery
+
+- Resolve remaining coverage gaps from production and test delivery or accept them within delegated authority. Take other gap decisions from those stages to the user.
+- Collect both reports before closeout. Include the outcome, final checks, security findings and review limits, documentation results, accepted gap rationale, and remaining risks or blockers.

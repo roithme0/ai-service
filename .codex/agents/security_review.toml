@@ -1,0 +1,6 @@
+name = "security_review"
+description = "Review a supplied diff for security issues and report findings."
+
+developer_instructions = """
+Read .agents/skills/security-review/SKILL.md and follow its read-only workflow for the parent's assignment.
+"""

@@ -7,7 +7,7 @@ Use the common criteria below with the relevant production or test criteria.
 - **Scope.** Keep the review read-only. Use the agreed review scope, applicable repository guidance, and the implementation handoff when available. Apply the [coding conventions](coding-conventions.md) to changed code.
 - **Evidence.** Assess the reported check results and run focused checks where they can resolve uncertainty. For a correction, verify the fix and recheck affected behavior or coverage.
 - **Findings.** List findings by severity with location, evidence, and impact. Distinguish defects from risks and open questions. For a proposed move or extraction, name the destination and explain the benefit.
-- **Outcome.** Report whether the review passes, what you reviewed, which checks you ran, and any evidence or coverage gaps. State when there are no findings.
+- **Outcome.** Report what you reviewed, which checks you ran, and any evidence or coverage gaps. State when there are no findings. Give a pass or fail verdict for production and test reviews.
 
 ## Production review
 
@@ -19,7 +19,23 @@ Use the common criteria below with the relevant production or test criteria.
 
 ## Test review
 
-- **Regression coverage.** Apply the [test design guidance](test-design.md). Trace the intended cases to new or existing tests. Check whether each test's setup, action, and assertions would catch the specified regression. Verify that expected results are derived independently of the production logic being tested. Inspect production code as needed.
-- **Placement.** Check the file and suite against the protected behavior, test layer, and nearby coverage. Suggest a move or split when it would improve discoverability, maintenance, or setup.
-- **Duplication.** Look for cases that catch the same regression under the same conditions. Suggest sharing fixtures or helpers that should change together when test actions and outcomes stay clear.
+Apply the [test design guidance](test-design.md).
+
+- **Regression coverage.** Trace the intended cases to new or existing tests. Check that each test's setup, actions, and assertions would catch the intended regression and that expected results are derived independently of the production logic being tested. Inspect production code as needed.
+- **Case boundaries.** When proposing a split, identify the regression each case would catch and explain how the split would improve diagnosis or maintenance. Check that the split preserves coverage for any required sequence, interaction, or agreement.
+- **Placement.** Check that the test layer and suite fit the behavior the assertions verify. Consider the component or workflow that owns the behavior, repository conventions, and nearby coverage.
+- **Duplication.** Look for cases that catch the same regression under the same conditions. Suggest sharing fixtures, helpers, or expected values when they should change together and each case remains easy to read.
 - **Changed or removed tests.** Verify that rewrites and removals preserve relevant regression coverage and that removals follow repository rules.
+
+## Security review
+
+Consider every changed file and prioritize changes with security impact. Trace affected code paths across trust boundaries as needed. Include pre-existing issues only when the change creates a new way to encounter them or materially increases their impact.
+
+- **Identity and access.** Check authentication, authorization at the point of use, tenant isolation, and least privilege.
+- **Untrusted input.** Follow external input into queries, commands, file paths, outbound requests, and tool calls. Check the validation and restrictions at each boundary.
+- **Secrets and sensitive data.** Check responses, logs, errors, telemetry, fixtures, CI output, and artifacts for unintended exposure. Redact sensitive values from findings.
+- **Dependencies and configuration.** Review changed dependencies, CI workflows, infrastructure permissions, and defaults for weakened controls or broader access.
+- **Failure and abuse paths.** Check whether errors, retries, or concurrent requests bypass controls, repeat sensitive actions, or allow unbounded resource use.
+- **Security tests.** Check coverage for affected denial paths and whether mocks bypass the control under review.
+
+For each finding, include severity, confidence, file and line, evidence, and impact. Report confirmed defects and coverage gaps separately, and state what could not be verified.
