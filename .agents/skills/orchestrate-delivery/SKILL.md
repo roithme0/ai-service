@@ -1,20 +1,22 @@
 ---
 name: orchestrate-delivery
-description: Coordinate spec-driven delivery through milestone reviews, combined validation, and closeout. Use only when the user explicitly requests orchestrate-delivery or the spec-driven delivery workflow.
+description: Select for complex implementation requests that warrant an upfront spec, test plan, and milestone reviews. Look for interdependent changes, tricky migrations, or material behavior decisions that need to be settled before implementation. Base selection on implementation complexity regardless of diff size. Also use when explicitly requested and honor explicit choices of another workflow or implementation skill.
 ---
 
 # Orchestrate Delivery
 
 ## Prepare the feature branch
 
-- Check the current branch before assigning work. Use the [branch conventions](../../references/branch-conventions.md) to identify base branches and name new feature branches. 
+- Check the current branch before assigning work. Use the [branch conventions](../../references/branch-conventions.md) to identify base branches and name new feature branches.
 - If already on a feature branch, continue on it.
-- On a base branch, run `git pull --ff-only` from its upstream. After a successful pull, create and switch to a feature branch for the requested change.
+- On a base branch, run `git pull --ff-only` from its upstream. After a successful pull, run `git switch -c <feature-branch>` in the current checkout to create and switch to the feature branch.
 - Proceed only once on a feature branch. If HEAD is detached, the pull fails, or the branch cannot be created and checked out, report the blocker before implementation.
 
 ## Sub-agent assignments
 
 Launch agents by role ID with the newest available model in the listed family. Include the corresponding skill in the assignment.
+
+Include the current checkout path and feature branch in each assignment. All agents must use that checkout and branch. Create additional branches or worktrees only if the user explicitly requests them.
 
 | Role | Agent ID | Model family | Skill |
 | --- | --- | --- | --- |

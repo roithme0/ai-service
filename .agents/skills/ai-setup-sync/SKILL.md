@@ -14,6 +14,7 @@ Use the pushed default branch of `https://github.com/roithme0/ai-setup.git` as t
 - **Source and target.** Read the receiving repository's instructions and [sync record](#sync-record). For a routine sync, query the GitHub remote for its current default branch and fetch it before comparing artifacts. For an explicit override, resolve the requested source and ref and fetch as needed. Pin the resulting commit for the entire sync. Preserve the receiving repository's branch, index, and Git configuration. If resolution or fetching fails, stop and report that the check could not complete.
 - **Baseline.** Use the recorded commit if it matches the target or is an ancestor, even when the source location changes. With no record, use the first-run comparison. If a recorded commit is unavailable or outside the target's history, explain why and ask before switching to the first-run comparison.
 - **Scope.** Compare repository-relative paths under `.agents/` and `.codex/`, excluding `.agents/ai-setup-sync.json`. Review skills and their supporting files path by path.
+- **Content comparison.** Treat CRLF and LF as equivalent in text comparisons across the baseline, target, index, and working tree. Ignore line-ending-only differences entirely. Skip writes for files that differ only in line endings, and omit those differences from reviews, approval requests, and summaries.
 - **Local state.** Compare the affected working-tree paths with the baseline and target. Check staged, unstaged, and untracked state. Skip writes where the working tree already matches the target.
 
 ### First run
@@ -54,11 +55,11 @@ Start with one line showing the source, any explicit override, the resolved ref,
 2. **Proposed changes** for actions awaiting plan approval.
 3. **Keep as is** for differences surfaced by this review that require no action, or that the user has decided to retain.
 
-Use the table below for each section. On a first run include every differing path. On routine runs include differences affected by the current review and its dependencies. Give each path its own row, including optional additions and line-ending-only differences. Group related rows together.
+Use the table below for each section. On a first run include every differing path after applying the content comparison rule. On routine runs include differences affected by the current review and its dependencies. Give each path its own row, including optional additions. Group related rows together.
 
 | Path | Local → upstream | Decision or action |
 | --- | --- | --- |
-| One row per repository-relative path | Summarize the concrete change in behavior or content. Use `Absent` for a missing side. Flag line-ending-only differences. | Give the choice or action, affected dependencies or consumers, and any staged differences the action would affect. |
+| One row per repository-relative path | Summarize the concrete change in behavior or content. Use `Absent` for a missing side. | Give the choice or action, affected dependencies or consumers, and any staged differences the action would affect. |
 
 Add a short unified diff below the table when a decision depends on exact wording or configuration. Keep prose for details the tables cannot express.
 

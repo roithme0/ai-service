@@ -1,6 +1,6 @@
 ---
 name: orchestrate-iteration
-description: Implement and verify scoped changes. Work solo when existing coverage suffices or delegate production and tests in sequence when new cases are needed. Use by default for implementation requests unless the user explicitly selects another workflow or implementation skill.
+description: Use by default for scoped implementation requests that can proceed from a short brief with little upfront planning. Covers visual tweaks, documentation edits, refactors, and contained reworks such as splitting a component, regardless of diff size. Use orchestrate-delivery when implementation complexity warrants an upfront spec, test plan, and milestone reviews. Honor explicit user choices of workflow or implementation skill.
 ---
 
 # Orchestrate Iteration
