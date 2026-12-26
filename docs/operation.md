@@ -20,7 +20,8 @@ Create `deployments/.env` from [.env.example](../deployments/.env.example); host
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Provider credentials for transcription, embeddings, image generation, Kochwiki, and Live Demo. |
+| `OPENAI_API_KEY` | Provider credentials for transcription, embeddings, image generation, research, Kochwiki, and Live Demo. |
+| `RESEARCH_OPENAI_MODEL` | OpenAI Responses model supporting hosted web search with source extraction and strict structured output. |
 | `TRANSCRIPTION_OPENAI_MODEL` | Optional transcription model; defaults to `gpt-transcribe`. |
 | `IMAGE_GENERATION_OPENAI_MODEL` | Optional GPT Image model for image generation; blank disables it. |
 | `IMAGE_GENERATION_STORAGE_ROOT` | Absolute dedicated image storage directory; blank leaves storage unconfigured. |
@@ -35,6 +36,10 @@ Visual Demo (`visual-demo`) needs no provider or Kochwiki settings. Live Demo (`
 The conversation Live Demo runs its greetings MCP server in the backend process. Direct MCP clients can reach `http://localhost:8004/mcp/` when running the backend locally. The gateway exposes only the API and frontend routes.
 
 Transcription uses `OPENAI_API_KEY` and its own optional model setting. Missing credentials or an empty model make transcription unavailable without disabling other capabilities. See the [speech-to-text contract](domains/transcriptions.md) for upload limits, errors, and provider handling.
+
+Service callers use `POST /api/v1/research` without caller credentials. Configure `RESEARCH_OPENAI_MODEL` and `OPENAI_API_KEY` in the AI Service backend environment. Kochwiki calls the endpoint through its private relay. For a host-side check, send the request to the configured AI Service origin, such as `http://localhost:8004`. The [interactive API reference](http://localhost:8004/api/docs) shows the request and response models.
+
+Send JSON fields `instructions`, `input`, and `output_schema`. Supply a closed root object with all properties required. Research supports closed objects, typed arrays, primitives, nullable `anyOf` unions, string enums, and descriptions. The success response contains schema-valid `output` and `sources` with URLs observed in completed provider search metadata. The gateway admits bodies up to 128 KiB and has a 50-second proxy read deadline. The backend has a 45-second research deadline and requires a completed hosted search even when the answer is empty.
 
 Image generation requires `OPENAI_API_KEY` and both image settings. It is disabled by default; admission returns `503 image_generation_unavailable` while other capabilities remain available. A configured storage root is initialized even if the provider is disabled; an unsafe or unusable root prevents startup. Host development needs an absolute, dedicated writable host directory. For Compose, set `IMAGE_GENERATION_STORAGE_ROOT=/var/lib/ai-service/image-generation` exactly; paths outside that mount are unsupported. All Compose environments bind `./backend/image-generation` relative to their Compose file: use separate deployment directories and roots for each environment, create each host folder, and grant the container write permission.
 
