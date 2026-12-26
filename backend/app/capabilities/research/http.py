@@ -1,15 +1,12 @@
 """Bounded HTTP entry point for stateless research."""
 
 import asyncio
-import json
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import ValidationError
 from openai import APIError, APITimeoutError
 from pydantic_ai.exceptions import (
     ModelAPIError,
@@ -30,6 +27,10 @@ from app.capabilities.research.provider import (
     search_sources,
 )
 from app.core.models import RequestValidationErrorResponse
+from app.core.structured_output import (
+    InvalidStructuredOutput,
+    validate_structured_output,
+)
 
 RESEARCH_DEADLINE_SECONDS = 45
 router = APIRouter()
@@ -54,9 +55,8 @@ def _failure_response(status: HTTPStatus) -> JSONResponse:
 def _build_response(body: ResearchRequest, result: ProviderResult) -> ResearchResponse:
     sources = search_sources(result.messages)
     try:
-        Draft202012Validator(body.output_schema).validate(result.output)
-        json.dumps(result.output, ensure_ascii=False, allow_nan=False).encode()
-    except (ValidationError, TypeError, ValueError) as exc:
+        validate_structured_output(body.output_schema, result.output)
+    except InvalidStructuredOutput as exc:
         raise InvalidProviderResponse("Invalid provider output") from exc
     return ResearchResponse(output=result.output, sources=sources)
 

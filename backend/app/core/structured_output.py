@@ -1,12 +1,16 @@
-"""Validate the application's supported OpenAI structured-output schema subset."""
+"""Validate structured output schemas and returned JSON values."""
 
 import json
 from typing import Any
 
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError
+from jsonschema.exceptions import SchemaError, ValidationError
 
 _PRIMITIVES = {"string", "number", "integer", "boolean", "null"}
+
+
+class InvalidStructuredOutput(ValueError):
+    """The output does not match the schema or cannot be encoded as JSON."""
 
 
 def _validate_nullable_union(
@@ -99,3 +103,12 @@ def validate_openai_output_schema(
         Draft202012Validator.check_schema(schema)
     except SchemaError:
         raise ValueError("Invalid JSON Schema") from None
+
+
+def validate_structured_output(schema: dict[str, Any], output: object) -> None:
+    """Check output against a validated schema and require UTF-8 JSON encoding."""
+    try:
+        Draft202012Validator(schema).validate(output)
+        json.dumps(output, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (ValidationError, TypeError, ValueError) as exc:
+        raise InvalidStructuredOutput("Invalid structured output") from exc
